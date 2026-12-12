@@ -1,6 +1,7 @@
-FROM postgres:16-bookworm AS postgres_tools
+ARG BASE_IMAGE_REGISTRY=docker.io/library
+FROM ${BASE_IMAGE_REGISTRY}/postgres:16-bookworm AS postgres_tools
 
-FROM python:3.12-slim-bookworm
+FROM ${BASE_IMAGE_REGISTRY}/python:3.12-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
