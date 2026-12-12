@@ -11,8 +11,14 @@ LABEL com.shopcms.checkout-schema="1"
 
 WORKDIR /app
 
-RUN sed -i 's|http://deb.debian.org/|https://deb.debian.org/|g' /etc/apt/sources.list.d/debian.sources \
-    && apt-get -o APT::Update::Error-Mode=any update \
+ARG DEBIAN_MIRROR=https://deb.debian.org/debian
+ARG DEBIAN_SECURITY_MIRROR=https://deb.debian.org/debian-security
+
+RUN sed -i \
+    -e "s|^URIs: https\?://deb.debian.org/debian$|URIs: ${DEBIAN_MIRROR}|" \
+    -e "s|^URIs: https\?://deb.debian.org/debian-security$|URIs: ${DEBIAN_SECURITY_MIRROR}|" \
+    /etc/apt/sources.list.d/debian.sources \
+    && apt-get -o Acquire::https::Timeout=15 -o Acquire::http::Timeout=15 -o Acquire::Retries=1 -o APT::Update::Error-Mode=any update \
     && apt-get install -y --no-install-recommends \
     libpq-dev \
     liblz4-1 \
