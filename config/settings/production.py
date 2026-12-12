@@ -4,6 +4,17 @@ from .base import *  # noqa: F401, F403
 
 DEBUG = False
 
+if env.bool("SHOPCMS_VPS_LITE", default=False):  # noqa: F405
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "shopcms-vps",
+        }
+    }
+    CELERY_BROKER_URL = ""
+    CELERY_RESULT_BACKEND = None
+    CELERY_TASK_ALWAYS_EAGER = True
+
 # Security settings
 SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
