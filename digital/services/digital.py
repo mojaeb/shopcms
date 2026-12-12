@@ -41,6 +41,7 @@ class DigitalService:
     def list_product_assets(self, store, product_id: int):
         return ProductDigitalAsset.objects.filter(store=store, product_id=product_id).select_related("media_file")
 
+    @transaction.atomic
     def attach_asset(
         self,
         store,
@@ -52,6 +53,11 @@ class DigitalService:
     ) -> ProductDigitalAsset:
         product = Product.objects.get(pk=product_id, store=store)
         media = MediaFile.objects.get(pk=media_file_id, store=store)
+        from files.storage.private import make_private
+        try:
+            make_private(media)
+        except ValueError as exc:
+            raise DigitalError(str(exc)) from exc
         asset, _ = ProductDigitalAsset.objects.update_or_create(
             product=product,
             media_file=media,
@@ -135,6 +141,8 @@ class DigitalService:
 
     def validate_download(self, token: str, user=None) -> DownloadLicense:
         license_obj = self.get_license_by_token(token)
+        if not self.is_active(license_obj.store):
+            raise DigitalError("دانلود در این فروشگاه فعال نیست")
         self._refresh_single(license_obj)
 
         if user and license_obj.user_id != user.id:
@@ -151,6 +159,7 @@ class DigitalService:
 
     @transaction.atomic
     def record_download(self, license_obj: DownloadLicense) -> DownloadLicense:
+        license_obj = DownloadLicense.objects.select_for_update().get(pk=license_obj.pk)
         self._refresh_single(license_obj)
         if license_obj.status != LicenseStatus.ACTIVE:
             raise DigitalError("مجوز دانلود قابل استفاده نیست")

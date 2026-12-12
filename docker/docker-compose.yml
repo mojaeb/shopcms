@@ -9,6 +9,7 @@ services:
       - ..:/app
       - static_volume:/app/staticfiles
       - media_volume:/app/media
+      - private_media_volume:/app/private_media
     ports:
       - "8000:8000"
     env_file:
@@ -99,3 +100,4 @@ volumes:
   postgres_data:
   static_volume:
   media_volume:
+  private_media_volume:

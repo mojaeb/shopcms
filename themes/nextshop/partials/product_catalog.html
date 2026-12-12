@@ -1,11 +1,11 @@
-<div class="ns-catalog" x-data="vgFilters()">
+<div class="ns-catalog" x-data="vgFilters()" @keydown.escape="open = false">
     <div class="ns-catalog-toolbar ns-width">
-        <button type="button" class="ns-btn ns-btn--ghost ns-filters-toggle" @click="toggle()">
+        <button type="button" class="ns-btn ns-btn--ghost ns-filters-toggle" @click="toggle()" :aria-expanded="open.toString()" aria-controls="ns-product-filters">
             <i data-lucide="sliders-horizontal"></i>
             <span x-text="open ? 'بستن فیلترها' : 'فیلترها'"></span>
         </button>
         <span id="product-count" class="ns-catalog-count">{{ products|length }} محصول</span>
-        <select id="filter-sort" name="sort" class="ns-select">
+        <select id="filter-sort" name="sort" class="ns-select" aria-label="مرتب‌سازی محصولات">
             {% for opt in filter_options.sort_options %}
             <option value="{{ opt.value }}">{{ opt.label }}</option>
             {% endfor %}
@@ -13,7 +13,8 @@
     </div>
 
     <div class="ns-catalog-layout ns-width">
-        <aside class="ns-filters" :class="{ 'is-open': open }">
+        <aside id="ns-product-filters" class="ns-filters" :class="{ 'is-open': open }" aria-label="فیلتر محصولات">
+            <div class="ns-filters-head"><h2>فیلتر محصولات</h2><button type="button" class="ns-icon-btn ns-filters-close" @click="toggle()" aria-label="بستن فیلترها"><i data-lucide="x" aria-hidden="true"></i></button></div>
             <form id="product-filters-form">
                 <div class="ns-filter-group">
                     <label for="filter-search">جستجو</label>
@@ -35,8 +36,8 @@
                 <div class="ns-filter-group">
                     <h3>قیمت</h3>
                     <div class="ns-price-inputs">
-                        <input type="number" name="min_price" placeholder="از" min="{{ filter_options.price_range.min }}" max="{{ filter_options.price_range.max }}" class="ns-input">
-                        <input type="number" name="max_price" placeholder="تا" min="{{ filter_options.price_range.min }}" max="{{ filter_options.price_range.max }}" class="ns-input">
+                        <input type="number" name="min_price" placeholder="از" aria-label="حداقل قیمت" inputmode="numeric" min="{{ filter_options.price_range.min }}" max="{{ filter_options.price_range.max }}" class="ns-input">
+                        <input type="number" name="max_price" placeholder="تا" aria-label="حداکثر قیمت" inputmode="numeric" min="{{ filter_options.price_range.min }}" max="{{ filter_options.price_range.max }}" class="ns-input">
                     </div>
                 </div>
                 {% endif %}
@@ -61,6 +62,7 @@
                 <button type="button" class="ns-btn ns-btn--ghost" id="filter-reset">
                     پاک کردن فیلترها
                 </button>
+                <button type="button" class="ns-btn ns-filters-done" @click="toggle()">مشاهده نتایج</button>
             </form>
         </aside>
 

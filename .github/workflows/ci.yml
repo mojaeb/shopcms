@@ -41,6 +41,7 @@ jobs:
       REDIS_URL: redis://localhost:6379/0
       SECRET_KEY: ci-test-secret-key
       DEBUG: "False"
+      RUN_BROWSER_TESTS: "1"
 
     steps:
       - uses: actions/checkout@v4
@@ -56,6 +57,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements/development.txt
+
+      - name: Install browser
+        run: python -m playwright install --with-deps chromium
 
       - name: Check migrations
         run: python manage.py makemigrations --check --dry-run
@@ -83,3 +87,8 @@ jobs:
 
       - name: Build production image
         run: docker build -f docker/Dockerfile -t shopcms:latest .
+
+      - name: Verify PostgreSQL backup client
+        run: |
+          docker run --rm --entrypoint pg_dump shopcms:latest --version
+          docker run --rm --entrypoint psql shopcms:latest --version

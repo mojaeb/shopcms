@@ -1,4 +1,4 @@
-{% extends "store_admin/base.html" %}
+﻿{% extends "store_admin/base.html" %}
 {% block content %}
 <div id="sa-blog-form" class="sa-page" data-post-id="{{ post_id|default:'' }}" data-is-edit="{{ is_edit|yesno:'1,0' }}">
     <div class="sa-back">
@@ -61,6 +61,6 @@
 </div>
 {% endblock %}
 {% block extra_js %}
-<script src="/static/js/store_admin/richtext.js"></script>
+<script src="/static/js/store_admin/richtext.js?v=20261012b"></script>
 <script src="/static/js/store_admin/blog_form.js"></script>
 {% endblock %}

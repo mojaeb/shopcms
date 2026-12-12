@@ -20,3 +20,19 @@ def security_test_settings(settings):
         "otp_send": "10000/min",
         "auth_refresh": "10000/min",
     }
+
+
+@pytest.fixture(autouse=True)
+def isolated_artifact_storage(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path / "media"
+    settings.PRIVATE_MEDIA_ROOT = tmp_path / "private_media"
+    settings.BACKUP_ROOT = tmp_path / "backups"
+    settings.BACKUP_OFFSITE_ROOT = ""
+
+
+@pytest.fixture(autouse=True)
+def no_external_payment_http(monkeypatch):
+    import urllib.request
+    def blocked(*args, **kwargs):
+        raise AssertionError("Tests must explicitly mock external HTTP")
+    monkeypatch.setattr(urllib.request, "urlopen", blocked)

@@ -18,7 +18,7 @@ from tenants.services.theme_settings import (
 @pytest.fixture
 def setup_store(db):
     theme = Theme.objects.create(
-        name="Modern", slug="modern", directory="modern", is_default=True
+        name="Minimal", slug="minimal", directory="minimal", is_default=True
     )
     store = Store.objects.create(
         name="Shop One", slug="shop1", theme=theme, default_theme=theme, status="active"
@@ -175,5 +175,5 @@ def test_home_renders_theme_hero(client, setup_store):
     assert response.status_code == 200
     content = response.content.decode("utf-8")
     assert "Theme Hero Title" in content
-    assert "vg-theme-slide" in content
+    assert "em-hero-slide" in content
     assert "https://cdn.example.com/t.jpg" in content

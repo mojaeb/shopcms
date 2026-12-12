@@ -6,15 +6,19 @@
         <h1 class="ns-page-title">سبد خرید</h1>
     </div>
 
-    <div id="cart-container">
-        <div class="ns-loading-panel" aria-busy="true" aria-label="در حال بارگذاری سبد">
-            <div class="ns-skeleton-stack">
-                <div class="ns-skeleton ns-skeleton-card"></div>
-                <div class="ns-skeleton ns-skeleton-line ns-skeleton-line--md"></div>
-                <div class="ns-skeleton ns-skeleton-line ns-skeleton-line--sm"></div>
+    <div class="ns-cart-layout ps-cart-layout is-empty">
+        <div class="ns-cart-main" id="cart-container">
+            <div class="ns-loading-panel" aria-busy="true" aria-label="در حال بارگذاری سبد">
+                <div class="ns-skeleton-stack">
+                    <div class="ns-skeleton ns-skeleton-card"></div>
+                    <div class="ns-skeleton ns-skeleton-line ns-skeleton-line--md"></div>
+                    <div class="ns-skeleton ns-skeleton-line ns-skeleton-line--sm"></div>
+                </div>
             </div>
         </div>
+        <aside class="ns-cart-aside" aria-label="خلاصه سبد">
+            <div id="cart-summary"></div>
+        </aside>
     </div>
-    <div id="cart-summary"></div>
 </div>
 {% endblock %}

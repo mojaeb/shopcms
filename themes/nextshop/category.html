@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}{% if category %}{{ category.name }}{% else %}محصولات{% endif %} - {{ store.name }}{% endblock %}
 {% block content %}
 <div class="ns-page">
@@ -36,8 +36,6 @@
                     <strong>{{ cat.name }}</strong>
                     {% if cat.description %}
                     <span>{{ cat.description|truncatechars:48 }}</span>
-                    {% else %}
-                    <span>مشاهده محصولات این دسته</span>
                     {% endif %}
                 </span>
                 <span class="ns-cat-tile-arrow" aria-hidden="true"><i data-lucide="arrow-left"></i></span>

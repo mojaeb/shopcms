@@ -67,6 +67,18 @@ class Order(TimeStampedModel):
         return self.order_number
 
 
+class StockReservation(models.Model):
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="stock_reservations")
+    inventory = models.ForeignKey("products.Inventory", on_delete=models.PROTECT)
+    quantity = models.PositiveIntegerField()
+    state = models.CharField(max_length=10, default="reserved", choices=[
+        ("reserved", "Reserved"), ("consumed", "Consumed"), ("released", "Released"),
+    ])
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["order", "inventory"], name="unique_order_stock_reservation")]
+
+
 class OrderItem(TimeStampedModel):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items", verbose_name="سفارش")
     product_id = models.IntegerField(verbose_name="شناسه محصول")

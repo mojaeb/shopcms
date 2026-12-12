@@ -3,6 +3,7 @@
 import logging
 
 from django.db import transaction
+from django.conf import settings as django_settings
 
 from plugins.loader import serialize_manifest
 from plugins.registry import get_plugin, list_codenames
@@ -29,6 +30,8 @@ class PluginService:
     """Enable/disable plugins and read manifests for a store."""
 
     def is_enabled(self, store: Store, codename: str) -> bool:
+        if codename in django_settings.DISABLED_PLUGINS:
+            return False
         return StorePlugin.objects.filter(
             store=store,
             plugin__codename=codename,
@@ -39,6 +42,7 @@ class PluginService:
     def list_enabled_codenames(self, store: Store) -> list[str]:
         return list(
             StorePlugin.objects.filter(store=store, is_enabled=True, plugin__is_active=True)
+            .exclude(plugin__codename__in=django_settings.DISABLED_PLUGINS)
             .values_list("plugin__codename", flat=True)
             .order_by("plugin__codename")
         )
@@ -58,7 +62,7 @@ class PluginService:
                     "codename": plugin.codename,
                     "name": plugin.name,
                     "description": plugin.description,
-                    "is_enabled": sp.is_enabled if sp else False,
+                    "is_enabled": self.is_enabled(store, plugin.codename),
                     "is_compatible": plugin.is_compatible_with(store.store_type),
                     "is_registered": registered is not None,
                     "settings": sp.settings if sp else (registered or {}).get("default_settings", {}),
@@ -77,6 +81,8 @@ class PluginService:
         is_enabled: bool,
         settings: dict | None = None,
     ) -> StorePlugin:
+        if is_enabled and codename in django_settings.DISABLED_PLUGINS:
+            raise PluginError("این قابلیت برای محیط عملیاتی تایید نشده است")
         plugin = Plugin.objects.get(codename=codename, is_active=True)
         if not plugin.is_compatible_with(store.store_type):
             raise PluginError("این افزونه با نوع فروشگاه سازگار نیست")
@@ -117,7 +123,7 @@ class PluginService:
                 store=store,
                 plugin=plugin,
                 defaults={
-                    "is_enabled": plugin.codename in enabled,
+                    "is_enabled": plugin.codename in enabled and plugin.codename not in django_settings.DISABLED_PLUGINS,
                     "settings": default_settings,
                 },
             )

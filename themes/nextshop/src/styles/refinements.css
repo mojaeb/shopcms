@@ -1,0 +1,121 @@
+/* Shared finishing layer; keep the existing flat NextShop language. */
+.theme-nextshop { -webkit-tap-highlight-color: transparent; }
+.theme-nextshop [hidden] { display: none !important; }
+.theme-nextshop :where(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid var(--primary-600);
+    outline-offset: 3px;
+}
+.theme-nextshop :where(input, select, textarea) { accent-color: var(--primary-600); }
+.theme-nextshop :where(button, .ns-btn):disabled { opacity: .55; cursor: not-allowed; transform: none; }
+.theme-nextshop :where(h1, h2, h3, p, .ns-card-title) { overflow-wrap: anywhere; }
+.theme-nextshop :where(.ns-panel, .ns-catalog-main, .ns-checkout-main, .ns-card-body) { min-width: 0; }
+.theme-nextshop :where(.ns-input, .ns-select) { min-width: 0; max-width: 100%; }
+.theme-nextshop :where(.ns-prose, .ns-blog-prose) { overflow-wrap: anywhere; line-height: 1.9; }
+.theme-nextshop :where(.ns-prose, .ns-blog-prose) :where(img, video, iframe) { max-width: 100%; }
+.theme-nextshop :where(.ns-prose, .ns-blog-prose) table { display: block; overflow-x: auto; max-width: 100%; }
+.ns-page-head { margin-bottom: 1.5rem; }
+.ns-page-sub { line-height: 1.8; }
+.ns-account-toolbar { gap: 1rem; flex-wrap: wrap; padding-bottom: 1rem; border-bottom: 1px solid var(--rule); }
+.ns-account-main > :where(#address-list, #orders-container, #invoices-container, #comments-container) { margin-top: 1rem; }
+.ns-account-nav a[aria-current="page"] { font-weight: 700; }
+.ns-account :where(.download-card, .subscription-card) { margin-block: .75rem; padding: 1.25rem; border: 1px solid var(--rule); border-radius: var(--r); box-shadow: none; }
+.ns-account :where(.download-card, .subscription-card) h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.ns-account :where(.empty-state, .ns-loading-panel) { padding: 2rem 1rem; }
+.ns-checkout-head { display: block; }
+.ns-checkout-head .ns-page-title { margin-block: .75rem .25rem; }
+.ns-checkout-hint { color: var(--ink-muted); font-size: .8125rem; line-height: 1.8; }
+.ns-checkout .shipping-option { align-items: start; gap: .75rem; min-height: 3.5rem; cursor: pointer; }
+.ns-checkout .shipping-option input { flex: none; margin-top: .35rem; width: 1.125rem; height: 1.125rem; }
+.ns-checkout .shipping-option > div { min-width: 0; }
+body.theme-nextshop #checkout-page .shipping-option { border-radius: var(--r); box-shadow: none; }
+.ns-checkout .shipping-option:has(input:focus-visible) { outline: 2px solid var(--primary-600); outline-offset: 2px; }
+.ns-checkout-pay { width: 100%; min-height: 3rem; }
+.ns-form-message { color: var(--danger); font-size: .875rem; line-height: 1.7; }
+.ns-field-error { color: var(--danger); font-size: .8125rem; font-weight: 400; }
+.ns-input[aria-invalid="true"] { border-color: var(--danger); }
+body:has(.ns-address-modal:not([hidden])) { overflow: hidden; }
+.ns-address-modal[hidden] { display: none; }
+.ns-address-modal { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 1.5rem; }
+.ns-address-backdrop { position: absolute; inset: 0; background: rgb(15 23 42 / .48); }
+.ns-address-dialog { position: relative; width: min(100%, 40rem); max-height: calc(100dvh - 3rem); overflow-y: auto; overscroll-behavior: contain; background: var(--card, #fff); border: 1px solid var(--rule); border-radius: .75rem; box-shadow: var(--shadow-lg); }
+.ns-address-dialog-head { display: flex; align-items: start; justify-content: space-between; gap: 1rem; padding: 1.25rem; border-bottom: 1px solid var(--rule); }
+.ns-address-dialog-head h2 { margin: 0; font-size: 1.125rem; }
+.ns-address-dialog-head p { margin: .5rem 0 0; font-size: .8125rem; line-height: 1.8; }
+.ns-address-dialog-head button { flex: none; }
+.ns-address-form { padding: 1.25rem; }
+.ns-address-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.ns-address-fields label { display: grid; align-content: start; gap: .4rem; font-size: .875rem; font-weight: 600; }
+.ns-address-fields .ns-input { width: 100%; font-weight: 400; }
+.ns-field-wide { grid-column: 1 / -1; }
+.ns-address-dialog-actions { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: 1rem; border-top: 1px solid var(--rule); background: var(--card, #fff); }
+.ns-filters-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.ns-filters-head h2 { font-size: 1rem; margin: 0; }
+.ns-filters-close, .ns-filters-done { display: none; }
+.ns-error-page { min-height: 50dvh; display: grid; place-content: center; text-align: center; gap: 1rem; }
+.ns-error-page h1 { font-size: clamp(3rem, 12vw, 6rem); margin: 0; }
+.ns-error-page .ns-btn { justify-self: center; }
+.ns-mobile-nav { display: none; }
+@media (hover: none) {
+    .theme-nextshop .ns-card:hover { transform: none; }
+    .theme-nextshop .ns-card-peek { display: none; }
+}
+@media (max-width: 959px) {
+    .ns-drawer-panel { max-width: calc(100vw - 2rem); height: 100dvh; overflow-y: auto; overscroll-behavior: contain; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+    .ns-checkout-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .ns-checkout-summary-card { scroll-margin-top: 1rem; }
+}
+@media (max-width: 899px) {
+    .ns-filters-head { padding-bottom: .75rem; border-bottom: 1px solid var(--rule); }
+    .ns-filters-close { display: grid; }
+    .ns-filters-done { display: flex; width: 100%; margin-top: 1rem; justify-content: center; }
+}
+@media (max-width: 767px) {
+    .theme-nextshop { padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); }
+    .ns-mobile-nav { position: fixed; inset-inline: 0; bottom: 0; z-index: 850; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: .35rem .35rem calc(.35rem + env(safe-area-inset-bottom, 0px)); background: var(--card, #fff); border-top: 1px solid var(--rule); }
+    .ns-mobile-nav a { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: .3rem; min-height: 3rem; color: var(--ink-muted) !important; font-size: .6875rem; font-weight: 500; }
+    .ns-mobile-nav a[aria-current="page"] { color: var(--primary-700) !important; background: var(--primary-50); border-radius: var(--r); font-weight: 700; }
+    .ns-mobile-nav svg { width: 1.25rem; height: 1.25rem; }
+    .ns-mobile-nav-icon { position: relative; display: flex; }
+    .ns-mobile-cart-count { position: absolute; top: -.4rem; inset-inline-start: .9rem; min-width: 1rem; padding-inline: .2rem; border-radius: 1rem; background: var(--primary-700); color: #fff; text-align: center; font-size: .625rem; }
+    .ns-cart-fab { display: none; }
+    .ns-main:has(#checkout-page) ~ .ns-mobile-nav,
+    .ns-main:has(#cart-page) ~ .ns-mobile-nav,
+    .ns-main:has(.ns-pdp) ~ .ns-mobile-nav { display: none; }
+    .theme-nextshop:has(#checkout-page), .theme-nextshop:has(#cart-page), .theme-nextshop:has(.ns-pdp) { padding-bottom: 0; }
+    .ns-footer-bottom { padding-bottom: .5rem; }
+    .theme-nextshop :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: 16px; }
+    .theme-nextshop :where(.ns-btn, .ns-icon-btn, .ns-filter-check, .ns-discount-tab, .ns-account-nav a, .ns-drawer-nav a) { min-height: 44px; }
+    .theme-nextshop .ns-icon-btn { min-width: 44px; }
+    .ns-account-nav { scroll-padding-inline: 1rem; overscroll-behavior-x: contain; }
+    .ns-account-nav a { flex: none; white-space: nowrap; }
+    .ns-account-toolbar .ns-btn { justify-content: center; }
+    .ns-account .order-card-stats { gap: .75rem; }
+    .ns-account .form-grid { gap: 1rem; }
+    .ns-account :where(table) { display: block; overflow-x: auto; max-width: 100%; }
+    .ns-blog-article-head h1 { font-size: 1.5rem; line-height: 1.6; }
+    .ns-blog-filters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .5rem; }
+    .ns-blog-filter { flex: none; white-space: nowrap; min-height: 44px; }
+    .ns-pdp-index { scroll-padding-inline: 1rem; }
+    .ns-pdp-index a { min-height: 44px; }
+    #cart-page .qty-control button { min-width: 44px; min-height: 44px; }
+    .ns-main:has(#checkout-page) ~ .ns-cart-fab,
+    .ns-main:has(#cart-page) ~ .ns-cart-fab,
+    .ns-main:has(.ns-pdp) ~ .ns-cart-fab { display: none; }
+    .ns-address-modal { padding: .75rem; align-items: end; }
+    .ns-address-dialog { max-height: calc(100dvh - 1.5rem); border-radius: .75rem .75rem .25rem .25rem; }
+    .ns-address-dialog-head, .ns-address-form { padding: 1rem; }
+    .ns-address-dialog-actions { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .ns-address-dialog-actions .ns-btn { flex: 1 1 auto; justify-content: center; }
+    .ns-catalog-toolbar { flex-wrap: wrap; }
+    .ns-catalog-toolbar .ns-select { min-height: 44px; }
+}
+@media (max-width: 479px) {
+    .ns-address-fields { grid-template-columns: minmax(0, 1fr); }
+    .ns-account-toolbar > .ns-btn { width: 100%; }
+    .ns-card-title { font-size: .8125rem; line-height: 1.7; }
+    .ns-price { flex-wrap: wrap; gap: .25rem; }
+    .ns-checkout-panel, .ns-checkout-summary-card { padding: 1rem .75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .theme-nextshop *, .theme-nextshop *::before, .theme-nextshop *::after { scroll-behavior: auto !important; animation: none !important; transition-duration: 0s !important; }
+}

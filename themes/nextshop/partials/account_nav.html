@@ -20,14 +20,20 @@
     <a href="/invoices/" class="{% if active == 'invoices' %}is-active{% endif %}">
         <i data-lucide="file-text"></i> فاکتورها
     </a>
+    <a href="/downloads/" class="{% if active == 'downloads' %}is-active{% endif %}">
+        <i data-lucide="file-text" aria-hidden="true"></i> دانلودها
+    </a>
+    <a href="/subscriptions/" class="{% if active == 'subscriptions' %}is-active{% endif %}">
+        <i data-lucide="rotate-ccw" aria-hidden="true"></i> اشتراک‌ها
+    </a>
     {% if user.is_authenticated %}
     <a href="#" id="logout-link" class="js-logout ns-account-logout">
         <i data-lucide="log-out"></i> خروج از حساب
     </a>
     <div class="ns-account-nav-user">
-        <div class="ns-account-nav-avatar">{{ user.full_name|slice:":1" }}</div>
+        <div class="ns-account-nav-avatar">{{ user.full_name|default:"م"|slice:":1" }}</div>
         <div>
-            <strong>{{ user.full_name }}</strong>
+            <strong>{{ user.full_name|default:"حساب من" }}</strong>
             <span>{{ user.phone }}</span>
         </div>
     </div>

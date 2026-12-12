@@ -51,6 +51,7 @@ def store_export_specs() -> list[tuple[str, Callable]]:
     PaymentTransaction = _model("payments.PaymentTransaction")
     Order = _model("orders.Order")
     OrderItem = _model("orders.OrderItem")
+    StockReservation = _model("orders.StockReservation")
     Shipment = _model("orders.Shipment")
     OrderHistory = _model("orders.OrderHistory")
     Invoice = _model("orders.Invoice")
@@ -108,8 +109,6 @@ def store_export_specs() -> list[tuple[str, Callable]]:
         ("carts.GiftCard", lambda s: GiftCard.objects.filter(store=s)),
         ("carts.Cart", lambda s: Cart.objects.filter(store=s)),
         ("carts.CartItem", lambda s: CartItem.objects.filter(cart__store=s)),
-        ("carts.CouponUsage", lambda s: CouponUsage.objects.filter(coupon__store=s)),
-        ("carts.GiftCardUsage", lambda s: GiftCardUsage.objects.filter(gift_card__store=s)),
         ("shipping.ShippingZone", lambda s: ShippingZone.objects.filter(store=s)),
         ("shipping.ShippingMethod", lambda s: ShippingMethod.objects.filter(store=s)),
         ("shipping.ShippingPrice", lambda s: ShippingPrice.objects.filter(method__store=s)),
@@ -119,6 +118,9 @@ def store_export_specs() -> list[tuple[str, Callable]]:
         ("payments.PaymentTransaction", lambda s: PaymentTransaction.objects.filter(store=s)),
         ("orders.Order", lambda s: Order.objects.filter(store=s)),
         ("orders.OrderItem", lambda s: OrderItem.objects.filter(order__store=s)),
+        ("orders.StockReservation", lambda s: StockReservation.objects.filter(order__store=s)),
+        ("carts.CouponUsage", lambda s: CouponUsage.objects.filter(coupon__store=s)),
+        ("carts.GiftCardUsage", lambda s: GiftCardUsage.objects.filter(gift_card__store=s)),
         ("orders.Shipment", lambda s: Shipment.objects.filter(order__store=s)),
         ("orders.OrderHistory", lambda s: OrderHistory.objects.filter(order__store=s)),
         ("orders.Invoice", lambda s: Invoice.objects.filter(order__store=s)),

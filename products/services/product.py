@@ -1,6 +1,7 @@
 """Product service layer."""
 
 from django.db import transaction
+from django.db.models import Prefetch
 from django.utils.text import slugify
 
 from products.enums import ProductStatus, ProductType
@@ -66,13 +67,11 @@ class ProductService:
         )
 
     def get_product(self, store, slug: str, active_only: bool = True) -> Product | None:
-        qs = Product.objects.filter(store=store, slug=slug).select_related("category", "brand").prefetch_related(
+        qs = Product.objects.filter(store=store, slug=slug).select_related("category", "brand", "store").prefetch_related(
             "images",
             "videos",
             "tags",
-            "variants__attributes",
-            "variants__attributes__attribute",
-            "variants__inventory",
+            self._variant_prefetch(),
             "inventory_items",
         )
         if active_only:
@@ -82,13 +81,12 @@ class ProductService:
     def get_product_by_id(self, store, product_id: int) -> Product | None:
         return (
             Product.objects.filter(pk=product_id, store=store)
-            .select_related("category", "brand")
+            .select_related("category", "brand", "store")
             .prefetch_related(
                 "images",
                 "videos",
                 "tags",
-                "variants__attributes__attribute",
-                "variants__inventory",
+                self._variant_prefetch(),
                 "inventory_items",
             )
             .first()
@@ -127,7 +125,7 @@ class ProductService:
 
     def serialize_product_detail(self, product: Product, *, for_admin: bool = False) -> dict:
         inv = self._get_product_inventory(product)
-        variants_qs = product.variants.all() if for_admin else product.variants.filter(is_active=True)
+        variants_qs = self._get_variants(product, for_admin=for_admin)
         description = product.description or ""
         if not for_admin:
             description = expand_shortcodes(description, product.store)
@@ -163,12 +161,13 @@ class ProductService:
             "og_image": product.og_image,
         }
         if for_admin and product.product_type == ProductType.SIMPLE:
-            simple_inv = product.inventory_items.filter(variant__isnull=True).first()
+            simple_inv = self._get_simple_inventory(product)
             detail["stock"] = simple_inv.quantity if simple_inv else 0
         return detail
 
     def serialize_variant(self, variant: ProductVariant, *, for_admin: bool = False) -> dict:
         inv = getattr(variant, "inventory", None)
+        attributes = self._get_variant_attributes(variant)
         data = {
             "id": variant.id,
             "sku": variant.sku,
@@ -176,14 +175,14 @@ class ProductService:
             "compare_price": str(variant.compare_price) if variant.compare_price else None,
             "attributes": [
                 self._serialize_variant_attribute(av)
-                for av in variant.attributes.select_related("attribute").all()
+                for av in attributes
             ],
             "in_stock": inv.is_in_stock if inv else True,
             "available": inv.available if inv else 0,
             "is_active": variant.is_active,
         }
         if for_admin:
-            data["attribute_value_ids"] = list(variant.attributes.values_list("id", flat=True))
+            data["attribute_value_ids"] = [av.id for av in attributes]
             data["stock"] = inv.quantity if inv else 0
         return data
 
@@ -225,17 +224,13 @@ class ProductService:
         }
 
     def _build_attribute_options(self, product: Product, *, for_admin: bool = False) -> list[dict]:
-        variants_qs = product.variants.all() if for_admin else product.variants.filter(is_active=True)
-        value_ids: set[int] = set()
-        for variant in variants_qs:
-            value_ids.update(variant.attributes.values_list("id", flat=True))
-        if not value_ids:
-            return []
-
-        values = (
-            ProductAttributeValue.objects.filter(id__in=value_ids)
-            .select_related("attribute")
-            .order_by("attribute__sort_order", "attribute__name", "sort_order", "value")
+        # Reuse the same loaded variants/attributes as the variant payload.
+        values_by_id = {}
+        for variant in self._get_variants(product, for_admin=for_admin):
+            values_by_id.update((av.id, av) for av in self._get_variant_attributes(variant))
+        values = sorted(
+            values_by_id.values(),
+            key=lambda av: (av.attribute.sort_order, av.attribute.name, av.sort_order, av.value),
         )
         grouped: dict[int, dict] = {}
         for av in values:
@@ -254,7 +249,7 @@ class ProductService:
         if product.product_type == ProductType.VARIABLE:
             total = 0
             in_stock = False
-            for v in product.variants.filter(is_active=True):
+            for v in self._get_variants(product):
                 inv = getattr(v, "inventory", None)
                 if inv:
                     total += inv.available
@@ -262,7 +257,7 @@ class ProductService:
                         in_stock = True
             return {"available": total, "in_stock": in_stock, "track_inventory": True}
 
-        inv = product.inventory_items.filter(variant__isnull=True).first()
+        inv = self._get_simple_inventory(product)
         if inv:
             return {
                 "available": inv.available,
@@ -270,6 +265,37 @@ class ProductService:
                 "track_inventory": inv.track_inventory,
             }
         return {"available": 0, "in_stock": True, "track_inventory": False}
+
+    @staticmethod
+    def _variant_prefetch():
+        return Prefetch(
+            "variants",
+            queryset=ProductVariant.objects.select_related("inventory").prefetch_related(
+                Prefetch("attributes", queryset=ProductAttributeValue.objects.select_related("attribute")),
+            ),
+        )
+
+    @staticmethod
+    def _get_variants(product, *, for_admin=False):
+        if "variants" in getattr(product, "_prefetched_objects_cache", {}):
+            return [v for v in product.variants.all() if for_admin or v.is_active]
+        return list(product.variants.all() if for_admin else product.variants.filter(is_active=True))
+
+    @staticmethod
+    def _get_variant_attributes(variant):
+        if "attributes" in getattr(variant, "_prefetched_objects_cache", {}):
+            return list(variant.attributes.all())
+        return list(variant.attributes.select_related("attribute"))
+
+    @staticmethod
+    def _get_simple_inventory(product):
+        if "inventory_items" in getattr(product, "_prefetched_objects_cache", {}):
+            return min(
+                (i for i in product.inventory_items.all() if i.variant_id is None),
+                key=lambda i: i.pk,
+                default=None,
+            )
+        return product.inventory_items.filter(variant__isnull=True).first()
 
     def list_categories(self, store, parent=None):
         return Category.objects.filter(store=store, parent=parent, is_active=True).order_by("sort_order")

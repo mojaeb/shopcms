@@ -13,6 +13,7 @@ services:
     restart: unless-stopped
 
   web:
+    image: ${SHOPCMS_IMAGE:-shopcms:latest}
     build:
       context: ..
       dockerfile: docker/Dockerfile
@@ -38,6 +39,7 @@ services:
     volumes:
       - static_volume:/app/staticfiles
       - media_volume:/app/media
+      - private_media_volume:/app/private_media
       - backup_volume:/app/backups
       - ./seed-data:/seed:ro
     depends_on:
@@ -60,6 +62,7 @@ services:
       start_period: 60s
 
   celery:
+    image: ${SHOPCMS_IMAGE:-shopcms:latest}
     build:
       context: ..
       dockerfile: docker/Dockerfile
@@ -76,6 +79,7 @@ services:
       SKIP_ENTRYPOINT_SETUP: "1"
     volumes:
       - media_volume:/app/media
+      - private_media_volume:/app/private_media
       - backup_volume:/app/backups
     depends_on:
       web:
@@ -83,6 +87,7 @@ services:
     restart: unless-stopped
 
   celery-beat:
+    image: ${SHOPCMS_IMAGE:-shopcms:latest}
     build:
       context: ..
       dockerfile: docker/Dockerfile
@@ -129,4 +134,5 @@ volumes:
   postgres_data:
   static_volume:
   media_volume:
+  private_media_volume:
   backup_volume:

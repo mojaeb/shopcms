@@ -368,3 +368,16 @@ LOGGING = {
         },
     },
 }
+
+# Checkout and private asset storage
+PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
+PAYMENT_RESERVATION_MINUTES = 60
+PAYMENTS_REQUIRE_LIVE = False
+SHIPPING_REQUIRE_IMPLEMENTED = False
+DISABLED_STORE_TYPES = ()
+DISABLED_PLUGINS = ()
+BACKUP_OFFSITE_ROOT = env("BACKUP_OFFSITE_ROOT", default="")
+BACKUP_OFFSITE_REQUIRED = False
+CELERY_BEAT_SCHEDULE["reconcile-payments"] = {
+    "task": "core.tasks.reconcile_payments", "schedule": crontab(minute="*/5"),
+}

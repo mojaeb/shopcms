@@ -46,35 +46,6 @@ export function initDiscountTabs() {
 
   observer.observe(msg, { childList: true, characterData: true, subtree: true });
 
-  // Show/hide remove buttons after apply events via intercepting the apply buttons
-  wireRemoveVisibility("apply-coupon", "remove-coupon");
-  wireRemoveVisibility("apply-gift", "remove-gift");
-}
-
-function wireRemoveVisibility(applyId, removeId) {
-  const applyBtn = document.getElementById(applyId);
-  const removeBtn = document.getElementById(removeId);
-  if (!applyBtn || !removeBtn) return;
-
-  // When apply succeeds, cart.js calls notifyCartUpdated which triggers a custom event
-  // We piggyback on coupon-message mutation to decide visibility
-  const msg = document.getElementById("coupon-message");
-  if (!msg) return;
-
-  const SUCCESS_KEYWORD = applyId === "apply-coupon" ? "کوپن" : "کارت هدیه";
-
-  new MutationObserver(() => {
-    const text = msg.textContent.trim();
-    if (text.includes(SUCCESS_KEYWORD) && text.includes("اعمال شد")) {
-      removeBtn.hidden = false;
-    }
-  }).observe(msg, { childList: true, characterData: true, subtree: true });
-
-  removeBtn.addEventListener("click", () => {
-    removeBtn.hidden = true;
-    const input = document.getElementById(
-      applyId === "apply-coupon" ? "coupon-code" : "gift-code"
-    );
-    if (input) input.value = "";
-  });
+  // The shared checkout controller derives remove-button visibility from the
+  // cart payload, including persisted codes and failed removal requests.
 }

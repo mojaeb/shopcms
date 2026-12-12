@@ -15,7 +15,7 @@ def test_staff_user_cannot_open_admin_or_docs(client):
     assert index.status_code == 302
     assert "/admin/login/" in index.headers.get("Location", "")
 
-    docs = client.get(reverse("admin:shopcms_docs"))
+    docs = client.get(reverse("platform:docs"))
     assert docs.status_code == 302
     assert "/admin/login/" in docs.headers.get("Location", "")
 

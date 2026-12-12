@@ -4,8 +4,17 @@
     "name": "theme",
     "src": "src/main.js",
     "isEntry": true,
+    "dynamicImports": [
+      "src/modules/carousels.js"
+    ],
     "css": [
       "css/theme.css"
     ]
+  },
+  "src/modules/carousels.js": {
+    "file": "js/carousels-CABI8whQ.js",
+    "name": "carousels",
+    "src": "src/modules/carousels.js",
+    "isDynamicEntry": true
   }
 }

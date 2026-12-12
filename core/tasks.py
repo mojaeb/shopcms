@@ -96,3 +96,13 @@ def cleanup_audit_logs(retention_days: int | None = None):
     deleted, _ = AuditLog.objects.filter(created_at__lt=cutoff).delete()
     logger.info("Audit log cleanup removed %s rows", deleted)
     return {"removed": deleted, "retention_days": days}
+
+
+@shared_task
+def reconcile_payments():
+    from payments.services.payment import PaymentService
+    service = PaymentService()
+    result = service.reconcile_pending_payments(minutes=5)
+    result["recovered"] = service.recover_paid_orders()
+    result["expired"] = service.expire_pending_payments()
+    return result

@@ -31,8 +31,8 @@ class SuperAdminService:
 
     def list_stores(self, search: str = "", status: str | None = None):
         qs = Store.objects.select_related("theme", "default_theme").annotate(
-            domain_count=Count("domains"),
-            member_count=Count("memberships"),
+            domain_count=Count("domains", distinct=True),
+            member_count=Count("memberships", distinct=True),
         )
         if search:
             qs = qs.filter(Q(name__icontains=search) | Q(slug__icontains=search))
@@ -58,7 +58,7 @@ class SuperAdminService:
         elif not default_theme:
             default_theme = Theme.objects.filter(is_default=True).first()
 
-        store = Store.objects.create(
+        store = Store(
             name=data["name"],
             slug=data["slug"],
             store_type=data.get("store_type", "physical"),
@@ -72,8 +72,13 @@ class SuperAdminService:
             tax_percent=data.get("tax_percent", 0),
         )
 
+        store.full_clean()
+        store.save()
+
         for domain_name in data.get("domains", []):
-            Domain.objects.create(store=store, domain=domain_name.lower())
+            domain = Domain(store=store, domain=domain_name.lower().strip())
+            domain.full_clean()
+            domain.save()
 
         self._auto_enable_plugins(store)
         logger.info("Store created: %s", store.slug)
@@ -96,6 +101,7 @@ class SuperAdminService:
         if "default_theme_id" in data:
             store.default_theme_id = data["default_theme_id"]
 
+        store.full_clean()
         store.save()
         self.cache_service.invalidate_store(store)
         return store
@@ -117,7 +123,7 @@ class SuperAdminService:
     @transaction.atomic
     def add_domain(self, store_id: int, data: dict) -> Domain:
         store = self.get_store(store_id)
-        domain = Domain.objects.create(
+        domain = Domain(
             store=store,
             domain=data["domain"].lower().strip(),
             is_primary=data.get("is_primary", False),
@@ -125,6 +131,8 @@ class SuperAdminService:
             redirect_to_primary=data.get("redirect_to_primary", False),
             is_active=data.get("is_active", True),
         )
+        domain.full_clean()
+        domain.save()
         self.cache_service.invalidate_store(store)
         return domain
 
@@ -133,13 +141,17 @@ class SuperAdminService:
         for field in ("domain", "is_primary", "ssl_enabled", "redirect_to_primary", "is_active"):
             if field in data and data[field] is not None:
                 setattr(domain, field, data[field])
+        domain.full_clean()
+        old_domain = Domain.objects.get(pk=domain.pk).domain
         domain.save()
+        self.cache_service.invalidate_domain(old_domain)
         self.cache_service.invalidate_store(domain.store)
         return domain
 
     def delete_domain(self, store_id: int, domain_id: int) -> None:
         domain = Domain.objects.get(pk=domain_id, store_id=store_id)
         store = domain.store
+        self.cache_service.invalidate_domain(domain.domain)
         domain.delete()
         self.cache_service.invalidate_store(store)
 
@@ -204,6 +216,7 @@ class SuperAdminService:
                 "settings": settings or {},
             },
         )
+        self.cache_service.invalidate_store(store)
         return sp
 
     def get_tax_settings(self, store_id: int) -> dict:
@@ -220,6 +233,7 @@ class SuperAdminService:
             store.tax_enabled = data["tax_enabled"]
         if "tax_percent" in data:
             store.tax_percent = data["tax_percent"]
+        store.full_clean()
         store.save(update_fields=["tax_enabled", "tax_percent", "updated_at"])
         self.cache_service.invalidate_store(store)
         return self.get_tax_settings(store_id)

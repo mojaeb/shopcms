@@ -32,7 +32,12 @@ class TenantMiddleware:
 
     def __call__(self, request):
         if self._is_exempt(request.path):
-            return self.get_response(request)
+            clear_current_store()
+            request.store = None
+            try:
+                return self.get_response(request)
+            finally:
+                clear_current_store()
 
         clear_current_store()
 

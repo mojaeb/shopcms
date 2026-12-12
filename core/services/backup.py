@@ -6,6 +6,7 @@ import logging
 import os
 import shutil
 import subprocess
+import tempfile
 import zipfile
 from datetime import timedelta
 from pathlib import Path
@@ -58,6 +59,7 @@ class BackupService:
             job.file_size = archive_path.stat().st_size
             job.record_count = record_count
             job.checksum = checksum
+            self._copy_offsite(archive_path)
             job.completed_at = timezone.now()
             job.save()
             return job
@@ -76,13 +78,14 @@ class BackupService:
             include_media=True,
         )
         try:
-            archive_path = self.backup_root / "platform" / f"platform-{timezone.now():%Y%m%d%H%M%S}.zip"
+            archive_path = self.backup_root / "platform" / f"platform-{timezone.now():%Y%m%d%H%M%S%f}.zip"
             archive_path.parent.mkdir(parents=True, exist_ok=True)
             checksum = self._build_platform_archive(archive_path)
             job.status = BackupStatus.COMPLETED
             job.file_path = str(archive_path)
             job.file_size = archive_path.stat().st_size
             job.checksum = checksum
+            self._copy_offsite(archive_path)
             job.completed_at = timezone.now()
             job.save()
             return job
@@ -93,6 +96,33 @@ class BackupService:
             job.completed_at = timezone.now()
             job.save()
             raise BackupError(str(exc)) from exc
+
+    @staticmethod
+    def _file_checksum(path):
+        digest = hashlib.sha256()
+        with Path(path).open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return digest.digest()
+
+    def _copy_offsite(self, archive_path):
+        root = getattr(settings, "BACKUP_OFFSITE_ROOT", "")
+        if not root:
+            if getattr(settings, "BACKUP_OFFSITE_REQUIRED", False):
+                raise BackupError("BACKUP_OFFSITE_ROOT must point to a mounted off-server backup destination")
+            return
+        root = Path(root).resolve()
+        if root == self.backup_root.resolve() or self.backup_root.resolve() in root.parents:
+            raise BackupError("Offsite destination must be outside BACKUP_ROOT")
+        if not root.is_dir():
+            raise BackupError("Offsite destination is not mounted or does not exist")
+        target = root / archive_path.relative_to(self.backup_root)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_suffix(target.suffix + ".partial")
+        shutil.copy2(archive_path, temporary)
+        if self._file_checksum(temporary) != self._file_checksum(archive_path):
+            raise BackupError("Offsite backup checksum mismatch")
+        temporary.replace(target)
 
     def cleanup_old_backups(self, retention_days: int | None = None) -> dict:
         days = retention_days or getattr(settings, "BACKUP_RETENTION_DAYS", 30)
@@ -148,6 +178,13 @@ class BackupService:
                     for path in media_dir.rglob("*"):
                         if path.is_file():
                             zf.write(path, arcname=f"media/{path.relative_to(settings.MEDIA_ROOT).as_posix()}")
+            if include_media:
+                private_root = Path(settings.PRIVATE_MEDIA_ROOT)
+                private_dir = private_root / "stores" / store.slug
+                if private_dir.exists():
+                    for path in private_dir.rglob("*"):
+                        if path.is_file():
+                            zf.write(path, arcname=f"private_media/{path.relative_to(private_root).as_posix()}")
         return record_count, checksum
 
     def _build_platform_archive(self, archive_path: Path) -> str:
@@ -169,11 +206,11 @@ class BackupService:
                     zf.write(db_path, arcname="database/db.sqlite3")
                     hasher.update(db_path.read_bytes())
             elif "postgresql" in engine:
-                dump_path = archive_path.parent / "dump.sql"
-                self._run_pg_dump(dump_path)
-                zf.write(dump_path, arcname="database/dump.sql")
-                hasher.update(dump_path.read_bytes())
-                dump_path.unlink(missing_ok=True)
+                with tempfile.TemporaryDirectory(dir=archive_path.parent) as temporary:
+                    dump_path = Path(temporary) / "dump.sql"
+                    self._run_pg_dump(dump_path)
+                    zf.write(dump_path, arcname="database/dump.sql")
+                    hasher.update(self._file_checksum(dump_path))
 
             media_root = Path(settings.MEDIA_ROOT)
             if media_root.exists():
@@ -181,6 +218,11 @@ class BackupService:
                     if path.is_file():
                         zf.write(path, arcname=f"media/{path.relative_to(media_root).as_posix()}")
 
+            private_root = Path(settings.PRIVATE_MEDIA_ROOT)
+            if private_root.exists():
+                for path in private_root.rglob("*"):
+                    if path.is_file():
+                        zf.write(path, arcname=f"private_media/{path.relative_to(private_root).as_posix()}")
         return hasher.hexdigest()
 
     def _run_pg_dump(self, output_path: Path) -> None:
@@ -283,14 +325,18 @@ class RestoreService:
 
     def _restore_media(self, archive_path: Path, store: Store) -> int:
         restored = 0
-        media_root = Path(settings.MEDIA_ROOT)
-        prefix = f"media/stores/{store.slug}/"
+        roots = {"media": Path(settings.MEDIA_ROOT), "private_media": Path(settings.PRIVATE_MEDIA_ROOT)}
         with zipfile.ZipFile(archive_path, "r") as zf:
             for name in zf.namelist():
-                if not name.startswith(prefix):
-                    continue
-                target = media_root / Path(name).relative_to("media")
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(zf.read(name))
-                restored += 1
+                for kind, root in roots.items():
+                    prefix = f"{kind}/stores/{store.slug}/"
+                    if not name.startswith(prefix) or name.endswith("/"):
+                        continue
+                    target = (root / Path(name).relative_to(kind)).resolve()
+                    allowed = (root / "stores" / store.slug).resolve()
+                    if allowed not in target.parents:
+                        raise BackupError("Unsafe archive path")
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(zf.read(name))
+                    restored += 1
         return restored

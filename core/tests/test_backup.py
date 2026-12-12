@@ -132,7 +132,9 @@ def test_backup_api(client: Client, auth_headers, store, sample_product, setting
 
 
 @pytest.mark.django_db
-def test_platform_backup(settings, tmp_path):
+def test_platform_backup(settings, tmp_path, monkeypatch):
+    # The real PostgreSQL tools are exercised by the Docker release check.
+    monkeypatch.setattr(BackupService, "_run_pg_dump", lambda self, path: path.write_text("-- dump fixture", encoding="utf-8"))
     settings.BACKUP_ROOT = tmp_path
     job = BackupService().create_platform_backup()
     assert job.scope == BackupScope.PLATFORM

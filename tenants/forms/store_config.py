@@ -12,16 +12,7 @@ from payments.enums import GatewayType
 from shipping.enums import ShippingProviderType
 from tenants.models import Store
 from tenants.services.store_config import StoreConfigService
-from unfold.widgets import (
-    UnfoldAdminCheckboxSelectMultipleWidget,
-    UnfoldAdminColorInputWidget,
-    UnfoldAdminEmailInputWidget,
-    UnfoldAdminSelectWidget,
-    UnfoldAdminTextareaWidget,
-    UnfoldAdminTextInputWidget,
-    UnfoldAdminURLInputWidget,
-    UnfoldBooleanSwitchWidget,
-)
+
 
 
 class StoreConfigForm(forms.ModelForm):
@@ -30,177 +21,177 @@ class StoreConfigForm(forms.ModelForm):
     theme_logo = forms.CharField(
         required=False,
         label="لوگو (URL)",
-        widget=UnfoldAdminURLInputWidget(attrs={"placeholder": "https://..."}),
+        widget=forms.URLInput(attrs={"placeholder": "https://..."}),
     )
     theme_color_primary = forms.CharField(
         required=False,
         label="رنگ اصلی",
-        widget=UnfoldAdminColorInputWidget(),
+        widget=forms.TextInput(),
     )
     theme_color_background = forms.CharField(
         required=False,
         label="رنگ پس‌زمینه",
-        widget=UnfoldAdminColorInputWidget(),
+        widget=forms.TextInput(),
     )
     theme_color_text = forms.CharField(
         required=False,
         label="رنگ متن",
-        widget=UnfoldAdminColorInputWidget(),
+        widget=forms.TextInput(),
     )
     trust_enamad_image = forms.CharField(
         required=False,
         label="اینماد — تصویر",
-        widget=UnfoldAdminURLInputWidget(attrs={"placeholder": "https://..."}),
+        widget=forms.URLInput(attrs={"placeholder": "https://..."}),
     )
     trust_enamad_link = forms.CharField(
         required=False,
         label="اینماد — لینک",
-        widget=UnfoldAdminURLInputWidget(attrs={"placeholder": "https://trustseal.enamad.ir/..."}),
+        widget=forms.URLInput(attrs={"placeholder": "https://trustseal.enamad.ir/..."}),
     )
     trust_badge2_image = forms.CharField(
         required=False,
         label="نشان دوم — تصویر",
-        widget=UnfoldAdminURLInputWidget(attrs={"placeholder": "https://..."}),
+        widget=forms.URLInput(attrs={"placeholder": "https://..."}),
     )
     trust_badge2_link = forms.CharField(
         required=False,
         label="نشان دوم — لینک",
-        widget=UnfoldAdminURLInputWidget(attrs={"placeholder": "https://..."}),
+        widget=forms.URLInput(attrs={"placeholder": "https://..."}),
     )
 
     contact_phone = forms.CharField(
         required=False,
         label="تلفن",
-        widget=UnfoldAdminTextInputWidget(attrs={"placeholder": "۰۲۱-..."}),
+        widget=forms.TextInput(attrs={"placeholder": "۰۲۱-..."}),
     )
     contact_email = forms.EmailField(
         required=False,
         label="ایمیل",
-        widget=UnfoldAdminEmailInputWidget(attrs={"placeholder": "info@example.com", "dir": "ltr"}),
+        widget=forms.EmailInput(attrs={"placeholder": "info@example.com", "dir": "ltr"}),
     )
     contact_address = forms.CharField(
         required=False,
         label="آدرس",
-        widget=UnfoldAdminTextareaWidget(attrs={"rows": 2}),
+        widget=forms.Textarea(attrs={"rows": 2}),
     )
     contact_whatsapp = forms.CharField(
         required=False,
         label="واتساپ",
-        widget=UnfoldAdminTextInputWidget(attrs={"placeholder": "0912...", "dir": "ltr"}),
+        widget=forms.TextInput(attrs={"placeholder": "0912...", "dir": "ltr"}),
     )
     social_instagram = forms.CharField(
         required=False,
         label="اینستاگرام",
-        widget=UnfoldAdminTextInputWidget(attrs={"placeholder": "https://instagram.com/...", "dir": "ltr"}),
+        widget=forms.TextInput(attrs={"placeholder": "https://instagram.com/...", "dir": "ltr"}),
     )
     social_telegram = forms.CharField(
         required=False,
         label="تلگرام",
-        widget=UnfoldAdminTextInputWidget(attrs={"placeholder": "https://t.me/...", "dir": "ltr"}),
+        widget=forms.TextInput(attrs={"placeholder": "https://t.me/...", "dir": "ltr"}),
     )
     social_twitter = forms.CharField(
         required=False,
         label="توییتر / X",
-        widget=UnfoldAdminTextInputWidget(attrs={"placeholder": "https://x.com/...", "dir": "ltr"}),
+        widget=forms.TextInput(attrs={"placeholder": "https://x.com/...", "dir": "ltr"}),
     )
     social_linkedin = forms.CharField(
         required=False,
         label="لینکدین",
-        widget=UnfoldAdminTextInputWidget(attrs={"placeholder": "https://linkedin.com/...", "dir": "ltr"}),
+        widget=forms.TextInput(attrs={"placeholder": "https://linkedin.com/...", "dir": "ltr"}),
     )
     social_youtube = forms.CharField(
         required=False,
         label="یوتیوب",
-        widget=UnfoldAdminTextInputWidget(attrs={"placeholder": "https://youtube.com/...", "dir": "ltr"}),
+        widget=forms.TextInput(attrs={"placeholder": "https://youtube.com/...", "dir": "ltr"}),
     )
 
     seo_meta_title = forms.CharField(
         required=False,
         label="عنوان SEO",
         max_length=200,
-        widget=UnfoldAdminTextInputWidget(),
+        widget=forms.TextInput(),
     )
     seo_meta_description = forms.CharField(
         required=False,
         label="توضیح SEO",
         max_length=500,
-        widget=UnfoldAdminTextareaWidget(attrs={"rows": 2}),
+        widget=forms.Textarea(attrs={"rows": 2}),
     )
     seo_meta_keywords = forms.CharField(
         required=False,
         label="کلمات کلیدی",
         max_length=500,
-        widget=UnfoldAdminTextInputWidget(),
+        widget=forms.TextInput(),
     )
     seo_og_image = forms.CharField(
         required=False,
         label="تصویر Open Graph",
-        widget=UnfoldAdminURLInputWidget(attrs={"placeholder": "https://..."}),
+        widget=forms.URLInput(attrs={"placeholder": "https://..."}),
     )
     seo_robots = forms.CharField(
         required=False,
         label="Robots",
         initial="index,follow",
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr"}),
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
     )
     seo_canonical_url = forms.CharField(
         required=False,
         label="URL کانونیکال",
-        widget=UnfoldAdminURLInputWidget(attrs={"placeholder": "https://...", "dir": "ltr"}),
+        widget=forms.URLInput(attrs={"placeholder": "https://...", "dir": "ltr"}),
     )
     seo_google_site_verification = forms.CharField(
         required=False,
         label="تأیید گوگل سرچ کنسول",
         help_text="تگ HTML یا توکن google-site-verification، یا نام فایل googleXXXX.html",
-        widget=UnfoldAdminTextareaWidget(attrs={"rows": 2, "dir": "ltr", "placeholder": 'content="…" یا google123.html'}),
+        widget=forms.Textarea(attrs={"rows": 2, "dir": "ltr", "placeholder": 'content="…" یا google123.html'}),
     )
 
     tax_on_shipping = forms.BooleanField(
         required=False,
         label="مالیات روی ارسال",
-        widget=UnfoldBooleanSwitchWidget,
+        widget=forms.CheckboxInput,
     )
 
     payment_default_gateway = forms.ChoiceField(
         required=False,
         label="درگاه پیش‌فرض",
         choices=[("", "— انتخاب کنید —"), *GatewayType.choices],
-        widget=UnfoldAdminSelectWidget,
+        widget=forms.Select,
     )
     payment_gateways = forms.MultipleChoiceField(
         required=False,
         label="درگاه‌های فعال",
         choices=GatewayType.choices,
-        widget=UnfoldAdminCheckboxSelectMultipleWidget,
+        widget=forms.CheckboxSelectMultiple,
     )
     zarinpal_merchant_id = forms.CharField(
         required=False,
         label="زرین‌پال — Merchant ID",
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr"}),
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
     )
     zarinpal_sandbox = forms.BooleanField(
         required=False,
         label="زرین‌پال — حالت آزمایشی",
-        widget=UnfoldBooleanSwitchWidget,
+        widget=forms.CheckboxInput,
     )
     payment_callback_base_url = forms.URLField(
         required=False,
         assume_scheme="https",
         label="آدرس پایه بازگشت پرداخت (Callback)",
         help_text="مثلاً https://shop.example.com — اگر خالی باشد از دامنهٔ فعلی درخواست استفاده می‌شود.",
-        widget=UnfoldAdminURLInputWidget(attrs={"dir": "ltr", "placeholder": "https://..."}),
+        widget=forms.URLInput(attrs={"dir": "ltr", "placeholder": "https://..."}),
     )
     zarinpal_api_base = forms.CharField(
         required=False,
         label="زرین‌پال — آدرس API",
         help_text="خالی = پیش‌فرض رسمی. مثال زنده: https://api.zarinpal.com/pg/v4/payment",
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr", "placeholder": "https://api.zarinpal.com/pg/v4/payment"}),
+        widget=forms.TextInput(attrs={"dir": "ltr", "placeholder": "https://api.zarinpal.com/pg/v4/payment"}),
     )
     zarinpal_start_pay_url = forms.CharField(
         required=False,
         label="زرین‌پال — آدرس شروع پرداخت",
         help_text="باید شامل {authority} باشد. مثال: https://www.zarinpal.com/pg/StartPay/{authority}",
-        widget=UnfoldAdminTextInputWidget(
+        widget=forms.TextInput(
             attrs={"dir": "ltr", "placeholder": "https://www.zarinpal.com/pg/StartPay/{authority}"}
         ),
     )
@@ -208,33 +199,33 @@ class StoreConfigForm(forms.ModelForm):
         required=False,
         label="زرین‌پال — آدرس GraphQL (ریفاند)",
         help_text="خالی = https://next.zarinpal.com/api/v4/graphql",
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr", "placeholder": "https://next.zarinpal.com/api/v4/graphql"}),
+        widget=forms.TextInput(attrs={"dir": "ltr", "placeholder": "https://next.zarinpal.com/api/v4/graphql"}),
     )
 
     shipping_origin_city = forms.CharField(
         required=False,
         label="شهر مبدا",
         help_text="برای محاسبه تعرفه منطقه‌ای (هم‌استان / مجاور / دورافتاده) استفاده می‌شود.",
-        widget=UnfoldAdminTextInputWidget(),
+        widget=forms.TextInput(),
     )
     shipping_origin_province = forms.CharField(
         required=False,
         label="استان مبدا",
         help_text="نام فارسی استان (مثلاً خراسان رضوی، تهران).",
-        widget=UnfoldAdminTextInputWidget(),
+        widget=forms.TextInput(),
     )
     shipping_providers = forms.MultipleChoiceField(
         required=False,
         label="ارائه‌دهندگان فعال",
         choices=ShippingProviderType.choices,
         help_text="برای راهنمای پنل؛ روش‌های واقعی ارسال در بخش «ارسال» تعریف می‌شوند.",
-        widget=UnfoldAdminCheckboxSelectMultipleWidget,
+        widget=forms.CheckboxSelectMultiple,
     )
     shipping_default_provider = forms.ChoiceField(
         required=False,
         label="ارائه‌دهنده پیش‌فرض",
         choices=[("", "— انتخاب کنید —"), *ShippingProviderType.choices],
-        widget=UnfoldAdminSelectWidget,
+        widget=forms.Select,
     )
     shipping_free_threshold = forms.DecimalField(
         required=False,
@@ -243,7 +234,7 @@ class StoreConfigForm(forms.ModelForm):
         decimal_places=0,
         max_digits=12,
         help_text="اگر جمع سبد به این مبلغ برسد، گزینه ارسال رایگان سطح فروشگاه نمایش داده می‌شود.",
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr", "placeholder": "0"}),
+        widget=forms.TextInput(attrs={"dir": "ltr", "placeholder": "0"}),
     )
     shipping_base_package_weight_kg = forms.DecimalField(
         required=False,
@@ -252,108 +243,108 @@ class StoreConfigForm(forms.ModelForm):
         decimal_places=3,
         max_digits=8,
         help_text="به مجموع وزن محصولات سبد اضافه می‌شود. خالی یا ۰ یعنی بدون وزن بسته‌بندی.",
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr", "placeholder": "0.100"}),
+        widget=forms.TextInput(attrs={"dir": "ltr", "placeholder": "0.100"}),
     )
 
     # --- Advanced form tab (gateways + shipping snippets); optional JSON override per section ---
     idpay_api_key = forms.CharField(
         required=False,
         label="آیدی‌پی — API Key",
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr"}),
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
     )
     idpay_sandbox = forms.BooleanField(
         required=False,
         label="آیدی‌پی — آزمایشی",
-        widget=UnfoldBooleanSwitchWidget,
+        widget=forms.CheckboxInput,
     )
     idpay_use_json = forms.BooleanField(
         required=False,
         label="آیدی‌پی — ذخیره از JSON",
         help_text="اگر JSON را عوض کنید همان ذخیره می‌شود. این سوییچ برای اجبار JSON است.",
-        widget=UnfoldBooleanSwitchWidget,
+        widget=forms.CheckboxInput,
     )
     idpay_json = forms.CharField(
         required=False,
         label="آیدی‌پی — JSON",
-        widget=UnfoldAdminTextareaWidget(attrs={"rows": 6, "dir": "ltr", "spellcheck": "false"}),
+        widget=forms.Textarea(attrs={"rows": 6, "dir": "ltr", "spellcheck": "false"}),
     )
 
     mellat_terminal_id = forms.CharField(
         required=False,
         label="ملت — Terminal ID",
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr"}),
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
     )
     mellat_username = forms.CharField(
         required=False,
         label="ملت — نام کاربری",
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr"}),
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
     )
     mellat_password = forms.CharField(
         required=False,
         label="ملت — رمز",
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr"}),
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
     )
     mellat_sandbox = forms.BooleanField(
         required=False,
         label="ملت — آزمایشی",
-        widget=UnfoldBooleanSwitchWidget,
+        widget=forms.CheckboxInput,
     )
     mellat_use_json = forms.BooleanField(
         required=False,
         label="ملت — ذخیره از JSON",
-        widget=UnfoldBooleanSwitchWidget,
+        widget=forms.CheckboxInput,
     )
     mellat_json = forms.CharField(
         required=False,
         label="ملت — JSON",
-        widget=UnfoldAdminTextareaWidget(attrs={"rows": 6, "dir": "ltr", "spellcheck": "false"}),
+        widget=forms.Textarea(attrs={"rows": 6, "dir": "ltr", "spellcheck": "false"}),
     )
 
     pasargad_merchant_code = forms.CharField(
         required=False,
         label="پاسارگاد — Merchant Code",
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr"}),
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
     )
     pasargad_terminal_id = forms.CharField(
         required=False,
         label="پاسارگاد — Terminal ID",
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr"}),
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
     )
     pasargad_sandbox = forms.BooleanField(
         required=False,
         label="پاسارگاد — آزمایشی",
-        widget=UnfoldBooleanSwitchWidget,
+        widget=forms.CheckboxInput,
     )
     pasargad_use_json = forms.BooleanField(
         required=False,
         label="پاسارگاد — ذخیره از JSON",
-        widget=UnfoldBooleanSwitchWidget,
+        widget=forms.CheckboxInput,
     )
     pasargad_json = forms.CharField(
         required=False,
         label="پاسارگاد — JSON",
-        widget=UnfoldAdminTextareaWidget(attrs={"rows": 6, "dir": "ltr", "spellcheck": "false"}),
+        widget=forms.Textarea(attrs={"rows": 6, "dir": "ltr", "spellcheck": "false"}),
     )
 
     sina_terminal_id = forms.CharField(
         required=False,
         label="سینا — Terminal ID",
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr"}),
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
     )
     sina_sandbox = forms.BooleanField(
         required=False,
         label="سینا — آزمایشی",
-        widget=UnfoldBooleanSwitchWidget,
+        widget=forms.CheckboxInput,
     )
     sina_use_json = forms.BooleanField(
         required=False,
         label="سینا — ذخیره از JSON",
-        widget=UnfoldBooleanSwitchWidget,
+        widget=forms.CheckboxInput,
     )
     sina_json = forms.CharField(
         required=False,
         label="سینا — JSON",
-        widget=UnfoldAdminTextareaWidget(attrs={"rows": 5, "dir": "ltr", "spellcheck": "false"}),
+        widget=forms.Textarea(attrs={"rows": 5, "dir": "ltr", "spellcheck": "false"}),
     )
 
     ship_post_fixed_price = forms.DecimalField(
@@ -362,7 +353,7 @@ class StoreConfigForm(forms.ModelForm):
         min_value=0,
         decimal_places=0,
         max_digits=12,
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr"}),
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
     )
     ship_post_max_weight_kg = forms.DecimalField(
         required=False,
@@ -370,17 +361,17 @@ class StoreConfigForm(forms.ModelForm):
         min_value=0,
         decimal_places=3,
         max_digits=8,
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr"}),
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
     )
     ship_post_use_json = forms.BooleanField(
         required=False,
         label="پست — ذخیره از JSON",
-        widget=UnfoldBooleanSwitchWidget,
+        widget=forms.CheckboxInput,
     )
     ship_post_json = forms.CharField(
         required=False,
         label="پست — JSON",
-        widget=UnfoldAdminTextareaWidget(attrs={"rows": 5, "dir": "ltr", "spellcheck": "false"}),
+        widget=forms.Textarea(attrs={"rows": 5, "dir": "ltr", "spellcheck": "false"}),
     )
 
     ship_tipax_fixed_price = forms.DecimalField(
@@ -389,17 +380,17 @@ class StoreConfigForm(forms.ModelForm):
         min_value=0,
         decimal_places=0,
         max_digits=12,
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr"}),
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
     )
     ship_tipax_use_json = forms.BooleanField(
         required=False,
         label="تیپاکس — ذخیره از JSON",
-        widget=UnfoldBooleanSwitchWidget,
+        widget=forms.CheckboxInput,
     )
     ship_tipax_json = forms.CharField(
         required=False,
         label="تیپاکس — JSON",
-        widget=UnfoldAdminTextareaWidget(attrs={"rows": 5, "dir": "ltr", "spellcheck": "false"}),
+        widget=forms.Textarea(attrs={"rows": 5, "dir": "ltr", "spellcheck": "false"}),
     )
 
     ship_peyk_fixed_price = forms.DecimalField(
@@ -408,42 +399,42 @@ class StoreConfigForm(forms.ModelForm):
         min_value=0,
         decimal_places=0,
         max_digits=12,
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr"}),
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
     )
     ship_peyk_delivery_cities = forms.CharField(
         required=False,
         label="اسنیپت پیک — شهرهای مجاز",
         help_text="با ویرگول جدا کنید. خالی = همه شهرها.",
-        widget=UnfoldAdminTextInputWidget(attrs={"placeholder": "مشهد, تهران"}),
+        widget=forms.TextInput(attrs={"placeholder": "مشهد, تهران"}),
     )
     ship_peyk_use_json = forms.BooleanField(
         required=False,
         label="پیک — ذخیره از JSON",
-        widget=UnfoldBooleanSwitchWidget,
+        widget=forms.CheckboxInput,
     )
     ship_peyk_json = forms.CharField(
         required=False,
         label="پیک — JSON",
-        widget=UnfoldAdminTextareaWidget(attrs={"rows": 5, "dir": "ltr", "spellcheck": "false"}),
+        widget=forms.Textarea(attrs={"rows": 5, "dir": "ltr", "spellcheck": "false"}),
     )
 
     theme_hero_slides_json = forms.CharField(
         required=False,
         label="اسلایدر تم — JSON آرایه slides",
         help_text="آرایهٔ اسلایدها با ذخیره همین تب اعمال می‌شود.",
-        widget=UnfoldAdminTextareaWidget(attrs={"rows": 10, "dir": "ltr", "spellcheck": "false"}),
+        widget=forms.Textarea(attrs={"rows": 10, "dir": "ltr", "spellcheck": "false"}),
     )
     theme_hero_use_json = forms.BooleanField(
         required=False,
         label="اسلایدر تم — ذخیره از JSON",
         help_text="دیگر لازم نیست؛ اسلایدهای این کادر با ذخیره اعمال می‌شوند.",
-        widget=UnfoldBooleanSwitchWidget,
+        widget=forms.CheckboxInput,
     )
 
     storage_driver = forms.CharField(
         required=False,
         label="درایور ذخیره‌سازی",
-        widget=UnfoldAdminTextInputWidget(attrs={"placeholder": "local", "dir": "ltr"}),
+        widget=forms.TextInput(attrs={"placeholder": "local", "dir": "ltr"}),
     )
 
     sms_otp_provider = forms.ChoiceField(
@@ -454,18 +445,18 @@ class StoreConfigForm(forms.ModelForm):
             ("payamak", "ملی‌پیامک / Payamak"),
         ),
         initial="console_sms",
-        widget=UnfoldAdminSelectWidget,
+        widget=forms.Select,
     )
     sms_payamak_username = forms.CharField(
         required=False,
         label="ملی‌پیامک — نام کاربری",
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr", "autocomplete": "off"}),
+        widget=forms.TextInput(attrs={"dir": "ltr", "autocomplete": "off"}),
     )
     sms_payamak_password = forms.CharField(
         required=False,
         label="ملی‌پیامک — رمز عبور",
         help_text="خالی بگذارید تا رمز قبلی حفظ شود.",
-        widget=UnfoldAdminTextInputWidget(
+        widget=forms.TextInput(
             attrs={"dir": "ltr", "autocomplete": "new-password", "type": "password"}
         ),
     )
@@ -473,51 +464,51 @@ class StoreConfigForm(forms.ModelForm):
         required=False,
         label="ملی‌پیامک — شناسه پترن (bodyId)",
         help_text="از پنل ملی‌پیامک → خدمات اشتراکی. برای OTP فقط خود کد به‌عنوان text ارسال می‌شود.",
-        widget=UnfoldAdminTextInputWidget(attrs={"dir": "ltr", "placeholder": "226930"}),
+        widget=forms.TextInput(attrs={"dir": "ltr", "placeholder": "226930"}),
     )
     sms_otp_template = forms.CharField(
         required=False,
         label="متن پیامک OTP",
         help_text="برای ارسال متن آزاد از {code} استفاده کنید. اگر پترن bodyId ست باشد این متن برای OTP استفاده نمی‌شود.",
-        widget=UnfoldAdminTextareaWidget(attrs={"rows": 3}),
+        widget=forms.Textarea(attrs={"rows": 3}),
     )
 
     layout_use_custom_header = forms.BooleanField(
         required=False,
         label="هدر سفارشی",
-        widget=UnfoldBooleanSwitchWidget,
+        widget=forms.CheckboxInput,
     )
     layout_use_custom_footer = forms.BooleanField(
         required=False,
         label="فوتر سفارشی",
-        widget=UnfoldBooleanSwitchWidget,
+        widget=forms.CheckboxInput,
     )
     layout_header_html = forms.CharField(
         required=False,
         label="HTML هدر",
-        widget=UnfoldAdminTextareaWidget(attrs={"rows": 4, "dir": "ltr"}),
+        widget=forms.Textarea(attrs={"rows": 4, "dir": "ltr"}),
     )
     layout_footer_html = forms.CharField(
         required=False,
         label="HTML فوتر",
-        widget=UnfoldAdminTextareaWidget(attrs={"rows": 4, "dir": "ltr"}),
+        widget=forms.Textarea(attrs={"rows": 4, "dir": "ltr"}),
     )
 
     store_manager_phone = forms.CharField(
         required=False,
         label="موبایل مدیر",
         help_text="با ذخیره، این شخص مدیر اصلی فروشگاه می‌شود. برای عوض کردن، شماره جدید را وارد کنید.",
-        widget=UnfoldAdminTextInputWidget(attrs={"placeholder": "0912...", "dir": "ltr"}),
+        widget=forms.TextInput(attrs={"placeholder": "0912...", "dir": "ltr"}),
     )
     store_manager_first_name = forms.CharField(
         required=False,
         label="نام مدیر",
-        widget=UnfoldAdminTextInputWidget(),
+        widget=forms.TextInput(),
     )
     store_manager_last_name = forms.CharField(
         required=False,
         label="نام خانوادگی مدیر",
-        widget=UnfoldAdminTextInputWidget(),
+        widget=forms.TextInput(),
     )
 
     class Meta:

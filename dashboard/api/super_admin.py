@@ -27,6 +27,28 @@ from dashboard.api.schemas import (
 from dashboard.authentication import super_admin_auth
 from dashboard.services.super_admin import StoreNotFoundError, SuperAdminError, SuperAdminService
 
+from functools import wraps
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.db import IntegrityError
+from dashboard.services.platform import PlatformService, PlatformValidationError
+
+
+def platform_endpoint(view):
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        try:
+            response = view(request, *args, **kwargs)
+        except ObjectDoesNotExist as exc:
+            raise HttpError(404, "مورد یافت نشد") from exc
+        except (ValidationError, IntegrityError, ValueError, PlatformValidationError) as exc:
+            raise HttpError(400, "اطلاعات تکراری یا نامعتبر است") from exc
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            store = Store.objects.filter(pk=kwargs.get("store_id")).first() if kwargs.get("store_id") else None
+            PlatformService().audit(request, "super-admin-api", request.path, store, operation=request.method.lower())
+        return response
+    return wrapped
+
+
 router = Router(auth=super_admin_auth)
 service = SuperAdminService()
 
@@ -69,11 +91,13 @@ def _store_detail(store) -> StoreDetailSchema:
 
 
 @router.get("/stats", response=DashboardStatsSchema)
+@platform_endpoint
 def dashboard_stats(request):
     return service.get_dashboard_stats()
 
 
 @router.get("/themes", response=list[ThemeSchema])
+@platform_endpoint
 def list_themes(request):
     return [
         ThemeSchema(
@@ -88,6 +112,7 @@ def list_themes(request):
 
 
 @router.get("/plugins", response=list[PluginSchema])
+@platform_endpoint
 def list_plugins(request, store_type: str | None = None):
     return [
         PluginSchema(
@@ -103,11 +128,13 @@ def list_plugins(request, store_type: str | None = None):
 
 @router.get("/stores", response=list[StoreListSchema])
 @paginate(PageNumberPagination, page_size=20)
+@platform_endpoint
 def list_stores(request, search: str = "", status: str | None = None):
     return [_store_list(s) for s in service.list_stores(search, status)]
 
 
 @router.post("/stores", response=StoreDetailSchema)
+@platform_endpoint
 def create_store(request, payload: StoreCreateSchema):
     try:
         store = service.create_store(payload.dict())
@@ -117,6 +144,7 @@ def create_store(request, payload: StoreCreateSchema):
 
 
 @router.get("/stores/{store_id}", response=StoreDetailSchema)
+@platform_endpoint
 def get_store(request, store_id: int):
     try:
         return _store_detail(service.get_store(store_id))
@@ -125,6 +153,7 @@ def get_store(request, store_id: int):
 
 
 @router.put("/stores/{store_id}", response=StoreDetailSchema)
+@platform_endpoint
 def update_store(request, store_id: int, payload: StoreUpdateSchema):
     try:
         data = {k: v for k, v in payload.dict().items() if v is not None}
@@ -135,6 +164,7 @@ def update_store(request, store_id: int, payload: StoreUpdateSchema):
 
 
 @router.delete("/stores/{store_id}")
+@platform_endpoint
 def delete_store(request, store_id: int, hard: bool = False):
     try:
         service.delete_store(store_id, hard=hard)
@@ -144,6 +174,7 @@ def delete_store(request, store_id: int, hard: bool = False):
 
 
 @router.get("/stores/{store_id}/domains", response=list[DomainSchema])
+@platform_endpoint
 def list_domains(request, store_id: int):
     try:
         return [
@@ -162,6 +193,7 @@ def list_domains(request, store_id: int):
 
 
 @router.post("/stores/{store_id}/domains", response=DomainSchema)
+@platform_endpoint
 def add_domain(request, store_id: int, payload: DomainCreateSchema):
     try:
         domain = service.add_domain(store_id, payload.dict())
@@ -180,6 +212,7 @@ def add_domain(request, store_id: int, payload: DomainCreateSchema):
 
 
 @router.put("/stores/{store_id}/domains/{domain_id}", response=DomainSchema)
+@platform_endpoint
 def update_domain(request, store_id: int, domain_id: int, payload: DomainUpdateSchema):
     try:
         data = {k: v for k, v in payload.dict().items() if v is not None}
@@ -197,6 +230,7 @@ def update_domain(request, store_id: int, domain_id: int, payload: DomainUpdateS
 
 
 @router.delete("/stores/{store_id}/domains/{domain_id}")
+@platform_endpoint
 def delete_domain(request, store_id: int, domain_id: int):
     try:
         service.delete_domain(store_id, domain_id)
@@ -206,6 +240,7 @@ def delete_domain(request, store_id: int, domain_id: int):
 
 
 @router.get("/stores/{store_id}/admins", response=list[StoreAdminSchema])
+@platform_endpoint
 def list_admins(request, store_id: int):
     try:
         return [
@@ -223,6 +258,7 @@ def list_admins(request, store_id: int):
 
 
 @router.post("/stores/{store_id}/admins", response=StoreAdminSchema)
+@platform_endpoint
 def create_admin(request, store_id: int, payload: StoreAdminCreateSchema):
     try:
         result = service.create_store_admin(store_id, payload.dict())
@@ -242,6 +278,7 @@ def create_admin(request, store_id: int, payload: StoreAdminCreateSchema):
 
 
 @router.get("/stores/{store_id}/plugins", response=list[StorePluginSchema])
+@platform_endpoint
 def list_store_plugins(request, store_id: int):
     try:
         items = service.list_store_plugins(store_id)
@@ -265,6 +302,7 @@ def list_store_plugins(request, store_id: int):
 
 
 @router.put("/stores/{store_id}/plugins/{plugin_id}", response=StorePluginSchema)
+@platform_endpoint
 def update_store_plugin(request, store_id: int, plugin_id: int, payload: StorePluginUpdateSchema):
     try:
         sp = service.set_store_plugin(store_id, plugin_id, payload.is_enabled, payload.settings)
@@ -288,6 +326,7 @@ def update_store_plugin(request, store_id: int, plugin_id: int, payload: StorePl
 
 
 @router.get("/stores/{store_id}/settings/tax", response=TaxSettingsSchema)
+@platform_endpoint
 def get_tax_settings(request, store_id: int):
     try:
         return service.get_tax_settings(store_id)
@@ -296,6 +335,7 @@ def get_tax_settings(request, store_id: int):
 
 
 @router.put("/stores/{store_id}/settings/tax", response=TaxSettingsSchema)
+@platform_endpoint
 def update_tax_settings(request, store_id: int, payload: TaxSettingsUpdateSchema):
     try:
         data = {k: v for k, v in payload.dict().items() if v is not None}
@@ -305,6 +345,7 @@ def update_tax_settings(request, store_id: int, payload: TaxSettingsUpdateSchema
 
 
 @router.get("/stores/{store_id}/settings/payment", response=PaymentSettingsSchema)
+@platform_endpoint
 def get_payment_settings(request, store_id: int):
     try:
         return service.get_payment_settings(store_id)
@@ -313,6 +354,7 @@ def get_payment_settings(request, store_id: int):
 
 
 @router.put("/stores/{store_id}/settings/payment", response=PaymentSettingsSchema)
+@platform_endpoint
 def update_payment_settings(request, store_id: int, payload: PaymentSettingsSchema):
     try:
         return service.update_payment_settings(store_id, payload.dict())
@@ -321,6 +363,7 @@ def update_payment_settings(request, store_id: int, payload: PaymentSettingsSche
 
 
 @router.get("/stores/{store_id}/settings/shipping", response=ShippingSettingsSchema)
+@platform_endpoint
 def get_shipping_settings(request, store_id: int):
     try:
         return service.get_shipping_settings(store_id)
@@ -329,6 +372,7 @@ def get_shipping_settings(request, store_id: int):
 
 
 @router.put("/stores/{store_id}/settings/shipping", response=ShippingSettingsSchema)
+@platform_endpoint
 def update_shipping_settings(request, store_id: int, payload: ShippingSettingsSchema):
     try:
         return service.update_shipping_settings(store_id, payload.dict())
@@ -336,4 +380,4 @@ def update_shipping_settings(request, store_id: int, payload: ShippingSettingsSc
         raise HttpError(404, "فروشگاه یافت نشد")
 
 
-from tenants.models import Domain  # noqa: E402
+from tenants.models import Domain, Store  # noqa: E402

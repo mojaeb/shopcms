@@ -1,3 +1,6 @@
+from datetime import timedelta
+from django.utils import timezone
+
 """CMS tests."""
 
 import pytest
@@ -168,8 +171,8 @@ def test_cms_admin_lists_inactive_and_updates_banner(client, admin_token, store,
             "image": "/media/mid.jpg",
             "is_active": True,
             "sort_order": 3,
-            "starts_at": "2026-10-01T10:00",
-            "ends_at": "2026-10-31T10:00",
+            "starts_at": (timezone.now() - timedelta(days=1)).isoformat(),
+            "ends_at": (timezone.now() + timedelta(days=1)).isoformat(),
         },
         content_type="application/json",
         HTTP_AUTHORIZATION=f"Bearer {admin_token}",

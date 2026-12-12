@@ -169,7 +169,7 @@ def test_payment_includes_tax(client, store, user, cart_with_item, admin_headers
     from tenants.models import StoreSetting
 
     StoreSetting.objects.create(store=store, group="payment", key="gateways", value=["zarinpal"])
-    StoreSetting.objects.create(store=store, group="payment", key="zarinpal", value={"merchant_id": "x", "sandbox": True})
+    StoreSetting.objects.create(store=store, group="payment", key="zarinpal", value={"merchant_id": "x", "sandbox": True, "simulate": True})
 
     zone = ShippingZone.objects.create(store=store, name="All")
     method = ShippingMethod.objects.create(
@@ -177,7 +177,7 @@ def test_payment_includes_tax(client, store, user, cart_with_item, admin_headers
         provider=ShippingProviderType.POST, calculation_mode=CalculationMode.FIXED,
         config={"fixed_price": 50000},
     )
-    CustomerAddress.objects.create(
+    address = CustomerAddress.objects.create(
         user=user, store=store, full_name="U", phone="09125556677",
         province="Tehran", city="Tehran", postal_code="1234567890", address_line="X",
     )
@@ -189,7 +189,7 @@ def test_payment_includes_tax(client, store, user, cart_with_item, admin_headers
         "/api/v1/payments/create",
         data=json.dumps({
             "gateway": "zarinpal",
-            "address_id": 1,
+            "address_id": address.pk,
             "shipping_method_id": method.id,
             "shipping_price": 50000,
         }),

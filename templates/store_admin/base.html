@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{{ page_title }} — {{ store.name|default:"ShopCMS" }}{% endblock %}</title>
-    <link rel="stylesheet" href="/static/css/store_admin.css">
+    <link rel="stylesheet" href="/static/css/store_admin.css?v=20261012a">
     <style>
         :root {
             --sa-accent: {{ theme_colors.primary|default:"#0f766e" }};
@@ -14,8 +14,9 @@
     {% block extra_css %}{% endblock %}
 </head>
 <body class="sa-body">
-    <div class="sa-shell">
-        <aside class="sa-sidebar">
+    <div class="sa-shell" id="sa-shell">
+        <div class="sa-scrim" id="sa-scrim" hidden></div>
+        <aside class="sa-sidebar" id="sa-sidebar" aria-label="منوی مدیریت">
             <div class="sa-brand">
                 <a href="/manage/">{{ store.name|default:"ShopCMS" }}</a>
                 <span>پنل مدیریت</span>
@@ -41,6 +42,9 @@
         </aside>
         <div class="sa-main">
             <header class="sa-topbar">
+                <button type="button" class="sa-menu-btn" id="sa-menu-btn" aria-controls="sa-sidebar" aria-expanded="false" aria-label="باز کردن منو">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                </button>
                 <h1>{{ page_title }}</h1>
                 <div class="sa-topbar-meta">
                     {% if store %}<span class="sa-chip">{{ store.get_store_type_display }}</span>{% endif %}
@@ -62,6 +66,44 @@
             e.preventDefault();
             window.StoreAdminApi.logout();
         });
+    })();
+    </script>
+    <script>
+    /* Responsive shell: off-canvas menu + table cell labels for the card layout on phones */
+    (function () {
+        var shell = document.getElementById("sa-shell");
+        var btn = document.getElementById("sa-menu-btn");
+        var scrim = document.getElementById("sa-scrim");
+        var side = document.getElementById("sa-sidebar");
+        function setOpen(open) {
+            shell.classList.toggle("is-menu-open", open);
+            btn.setAttribute("aria-expanded", open ? "true" : "false");
+            scrim.hidden = !open;
+            document.body.classList.toggle("sa-lock", open);
+        }
+        btn.addEventListener("click", function () { setOpen(!shell.classList.contains("is-menu-open")); });
+        scrim.addEventListener("click", function () { setOpen(false); });
+        side.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") setOpen(false); });
+        window.matchMedia("(min-width: 861px)").addEventListener("change", function (m) { if (m.matches) setOpen(false); });
+
+        function labelTables() {
+            document.querySelectorAll("table.sa-table").forEach(function (table) {
+                var heads = Array.prototype.map.call(table.querySelectorAll("thead th"), function (th) { return th.textContent.trim(); });
+                table.querySelectorAll("tbody tr").forEach(function (tr) {
+                    Array.prototype.forEach.call(tr.children, function (td, i) {
+                        if (td.tagName === "TD" && !td.hasAttribute("colspan") && !td.hasAttribute("data-label") && heads[i]) td.setAttribute("data-label", heads[i]);
+                    });
+                });
+            });
+        }
+        var queued = false;
+        new MutationObserver(function () {
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(function () { queued = false; labelTables(); });
+        }).observe(document.body, { childList: true, subtree: true });
+        labelTables();
     })();
     </script>
     {% block extra_js %}{% endblock %}

@@ -14,18 +14,18 @@ from tenants.theme.pages import STOREFRONT_PAGES
 @pytest.fixture
 def themes(db):
     default = Theme.objects.create(name="Default", slug="default", directory="default", is_default=True)
-    modern = Theme.objects.create(name="Modern", slug="modern", directory="modern")
+    nextshop = Theme.objects.create(name="Nextshop", slug="nextshop", directory="nextshop")
     minimal = Theme.objects.create(name="Minimal", slug="minimal", directory="minimal")
-    return {"default": default, "modern": modern, "minimal": minimal}
+    return {"default": default, "nextshop": nextshop, "minimal": minimal}
 
 
 @pytest.fixture
-def modern_store(db, themes):
+def nextshop_store(db, themes):
     store = Store.objects.create(
-        name="Modern Shop", slug="modern-shop", theme=themes["modern"],
+        name="Nextshop Shop", slug="nextshop-shop", theme=themes["nextshop"],
         default_theme=themes["default"], status="active",
     )
-    Domain.objects.create(store=store, domain="modern.local")
+    Domain.objects.create(store=store, domain="nextshop.local")
     return store
 
 
@@ -40,20 +40,22 @@ def minimal_store(db, themes):
 
 
 @pytest.mark.django_db
-def test_resolver_fallback(modern_store):
+def test_resolver_fallback(nextshop_store):
     resolver = ThemeResolver()
-    assert resolver.resolve_template_name("home.html", modern_store) == "themes/modern/home.html"
-    assert resolver.resolve_template_name("cart.html", modern_store) == "themes/default/cart.html"
-    assert resolver.resolve_template_name("partials/header.html", modern_store) == "themes/default/partials/header.html"
+    assert resolver.resolve_template_name("home.html", nextshop_store) == "themes/nextshop/home.html"
+    nextshop_store.theme.directory = "missing-test-theme"
+    assert resolver.resolve_template_name("cart.html", nextshop_store) == "themes/default/cart.html"
+    assert resolver.resolve_template_name("partials/header.html", nextshop_store) == "themes/default/partials/header.html"
 
 
 @pytest.mark.django_db
-def test_theme_engine_info(modern_store):
+def test_theme_engine_info(nextshop_store):
     engine = ThemeEngine()
-    info = engine.get_theme_info(modern_store)
-    assert info["theme_slug"] == "modern"
+    info = engine.get_theme_info(nextshop_store)
+    assert info["theme_slug"] == "nextshop"
     assert "home.html" in info["templates"]
-    assert "cart.html" in info["inherited"]
+    assert "cart.html" in info["overridden"]
+    assert set(info["inherited"]).isdisjoint(info["overridden"])
 
 
 @pytest.mark.django_db
@@ -67,20 +69,20 @@ def test_all_pages_exist_in_default():
 
 
 @pytest.mark.django_db
-def test_theme_loader_resolves_partial(modern_store):
-    set_current_store(modern_store)
+def test_theme_loader_resolves_partial(nextshop_store):
+    set_current_store(nextshop_store)
     template = get_template("partials/header.html")
     assert template is not None
     set_current_store(None)
 
 
 @pytest.mark.django_db
-def test_storefront_pages(client, modern_store):
+def test_storefront_pages(client, nextshop_store):
     from products.enums import ProductStatus, ProductType
     from products.models import Product
 
     Product.objects.create(
-        store=modern_store,
+        store=nextshop_store,
         name="Test Item",
         slug="test-item",
         product_type=ProductType.SIMPLE,
@@ -90,23 +92,23 @@ def test_storefront_pages(client, modern_store):
 
     pages = ["/", "/cart/", "/blog/", "/dashboard/", "/product/test-item/"]
     for url in pages:
-        response = client.get(url, HTTP_HOST="modern.local")
+        response = client.get(url, HTTP_HOST="nextshop.local")
         assert response.status_code == 200, f"Failed for {url}"
 
-    checkout = client.get("/checkout/", HTTP_HOST="modern.local")
+    checkout = client.get("/checkout/", HTTP_HOST="nextshop.local")
     assert checkout.status_code == 302
     assert checkout["Location"].startswith("/login/?next=")
     assert "/checkout/" in checkout["Location"]
 
 
 @pytest.mark.django_db
-def test_modern_home_content(client, modern_store):
-    response = client.get("/", HTTP_HOST="modern.local")
+def test_nextshop_home_content(client, nextshop_store):
+    response = client.get("/", HTTP_HOST="nextshop.local")
     content = response.content.decode()
     assert response.status_code == 200
-    assert "vg-home" in content
-    assert "Modern Shop" in content
-    assert "theme-modern" in content
+    assert "ns-home" in content
+    assert "Nextshop Shop" in content
+    assert "theme-nextshop" in content
 
 
 @pytest.mark.django_db
@@ -119,17 +121,17 @@ def test_minimal_home_content(client, minimal_store):
 
 
 @pytest.mark.django_db
-def test_cart_uses_default_theme(client, modern_store):
-    response = client.get("/cart/", HTTP_HOST="modern.local")
+def test_cart_uses_default_theme(client, nextshop_store):
+    response = client.get("/cart/", HTTP_HOST="nextshop.local")
     content = response.content.decode()
     assert "سبد خرید" in content
     assert "cart-page" in content
 
 
 @pytest.mark.django_db
-def test_theme_api(client, modern_store):
-    response = client.get("/api/v1/store/theme/info", HTTP_HOST="modern.local")
+def test_theme_api(client, nextshop_store):
+    response = client.get("/api/v1/store/theme/info", HTTP_HOST="nextshop.local")
     assert response.status_code == 200
     data = response.json()
-    assert data["theme_slug"] == "modern"
+    assert data["theme_slug"] == "nextshop"
     assert "pages" in data

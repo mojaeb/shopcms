@@ -11,6 +11,7 @@ from core.enums import BackupScope
 from core.models import BackupJob
 from core.services.backup import BackupError, BackupService
 from dashboard.authentication import super_admin_auth
+from dashboard.services.platform import PlatformService
 
 router = Router(auth=super_admin_auth)
 backup_service = BackupService()
@@ -27,7 +28,8 @@ def create_platform_backup(request):
     try:
         job = backup_service.create_platform_backup()
     except BackupError as exc:
-        raise HttpError(400, str(exc)) from exc
+        raise HttpError(400, "ساخت پشتیبان ناموفق بود") from exc
+    PlatformService().audit(request, "platform-backup", job.pk)
     return _job_schema(job)
 
 

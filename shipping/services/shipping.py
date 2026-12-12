@@ -2,6 +2,8 @@
 
 from decimal import Decimal
 
+from django.conf import settings
+
 from carts.services.cart import CartService
 from core.utils.geo import is_iran_coordinate
 from shipping.distance import real_distance_km
@@ -109,6 +111,10 @@ class ShippingService:
 
         for method in methods:
             provider = get_provider(method.provider)
+            if method.zone_id and (not method.zone.is_active or method.zone.store_id != store.pk):
+                continue
+            if getattr(settings, "SHIPPING_REQUIRE_IMPLEMENTED", False) and method.calculation_mode in ("distance", "distance_weight", "api"):
+                continue
             if not provider or not provider.is_available(method, context):
                 continue
             price = provider.calculate(method, context)

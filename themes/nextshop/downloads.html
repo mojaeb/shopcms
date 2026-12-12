@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}دانلودهای من - {{ store.name }}{% endblock %}
+{% block content %}
+<div class="ns-account ns-width">
+    {% include "partials/account_nav.html" with active="downloads" %}
+    <section class="ns-account-main" id="downloads-page" aria-labelledby="downloads-title">
+        <header class="ns-account-toolbar"><h1 class="page-title" id="downloads-title">دانلودهای من</h1><a href="/products/" class="ns-btn ns-btn--ghost">مشاهده محصولات</a></header>
+        <p class="ns-page-sub">فایل‌های خریداری‌شده و وضعیت دسترسی به آن‌ها را اینجا ببینید.</p>
+        <div id="downloads-container"><div class="ns-loading-panel" role="status" aria-label="بارگذاری دانلودها"><div class="ns-skeleton ns-skeleton-card"></div></div></div>
+    </section>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="/static/js/downloads.js"></script>{% endblock %}

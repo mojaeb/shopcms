@@ -167,8 +167,7 @@ def test_store_staff_cannot_open_django_admin(client, store1, store_admin_role):
     client.force_login(user)
 
     store_resp = client.get("/admin/tenants/store/")
-    assert store_resp.status_code == 302
-    assert "/admin/login/" in store_resp.headers.get("Location", "")
+    assert store_resp.status_code == 404  # Django Admin routes are no longer mounted.
 
     index_resp = client.get("/admin/")
     assert index_resp.status_code == 302

@@ -8,8 +8,8 @@ from accounts.models import User
 
 @pytest.mark.django_db
 def test_docs_index_and_json_templates_require_staff(client):
-    index_url = reverse("admin:shopcms_docs")
-    page_url = reverse("admin:shopcms_docs_page", kwargs={"slug": "json-templates"})
+    index_url = reverse("platform:docs")
+    page_url = reverse("platform:docs-page", kwargs={"slug": "json-templates"})
 
     assert client.get(index_url).status_code == 302
 
@@ -30,5 +30,5 @@ def test_docs_index_and_json_templates_require_staff(client):
 def test_docs_unknown_slug_404(client):
     user = User.objects.create_superuser(phone="09121112234", password="x")
     client.force_login(user)
-    url = reverse("admin:shopcms_docs_page", kwargs={"slug": "no-such-doc"})
+    url = reverse("platform:docs-page", kwargs={"slug": "no-such-doc"})
     assert client.get(url).status_code == 404

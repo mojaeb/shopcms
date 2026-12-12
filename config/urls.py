@@ -4,7 +4,6 @@ URL configuration for ShopCMS platform.
 
 from django.conf import settings
 from django.conf.urls.static import static
-from django.contrib import admin
 from django.urls import include, path, re_path
 
 from core.api import api
@@ -19,7 +18,7 @@ urlpatterns = [
     # Local disk media must be routable in production when Nginx is not in front
     # (e.g. Nginx Proxy Manager → Gunicorn). Nginx still serves /media/ when used.
     re_path(r"^media/(?P<path>.*)$", serve_media),
-    path("admin/", admin.site.urls),
+    path("admin/", include("dashboard.platform_urls")),
     path("api/v1/", api.urls),
     path("download/<str:token>/", download_file, name="digital_download"),
     path("", include("tenants.urls")),

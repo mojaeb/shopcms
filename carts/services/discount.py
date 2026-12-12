@@ -1,7 +1,7 @@
 """Discount validation and calculation."""
 
 import logging
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.utils import timezone
 
@@ -160,7 +160,7 @@ class DiscountService:
             amount = (base * coupon.value) / Decimal("100")
             if coupon.max_discount_amount is not None:
                 amount = min(amount, coupon.max_discount_amount)
-            return min(amount, base)
+            return min(amount, base).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
 
         return min(coupon.value, base)
 

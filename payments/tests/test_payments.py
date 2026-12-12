@@ -40,6 +40,21 @@ def user(db):
     return User.objects.create_user(phone="09126667788", phone_verified=True)
 
 
+@pytest.fixture(autouse=True)
+def checkout_destination(store, user):
+    from addresses.models import CustomerAddress
+    from shipping.models import ShippingMethod
+    address = CustomerAddress.objects.create(
+        store=store, user=user, full_name="Buyer", phone=user.phone,
+        province="Tehran", city="Tehran", postal_code="1234567890", address_line="Street",
+    )
+    method = ShippingMethod.objects.create(
+        store=store, name="Post", slug="post", provider="post", calculation_mode="fixed",
+        config={"fixed_price": 50000},
+    )
+    return address, method
+
+
 @pytest.fixture
 def auth_headers(user, store):
     token = JWTService().create_tokens(user.id, store.id, "customer", 1).access_token
@@ -71,13 +86,13 @@ def test_list_gateways_api(client, store):
 
 
 @pytest.mark.django_db
-def test_create_payment_api(client, store, user, auth_headers, cart_with_items):
+def test_create_payment_api(client, store, user, auth_headers, cart_with_items, checkout_destination):
     response = client.post(
         "/api/v1/payments/create",
         data=json.dumps({
             "gateway": "zarinpal",
-            "address_id": 1,
-            "shipping_method_id": 1,
+            "address_id": checkout_destination[0].pk,
+            "shipping_method_id": checkout_destination[1].pk,
             "shipping_price": 50000,
         }),
         content_type="application/json",
@@ -91,8 +106,9 @@ def test_create_payment_api(client, store, user, auth_headers, cart_with_items):
 
 
 @pytest.mark.django_db
-def test_verify_payment_flow(store, user, cart_with_items):
+def test_verify_payment_flow(store, user, cart_with_items, checkout_destination):
     service = PaymentService()
+    address, method = checkout_destination
 
     class FakeRequest:
         def __init__(self, user_obj):
@@ -107,7 +123,7 @@ def test_verify_payment_flow(store, user, cart_with_items):
             return False
 
     request = FakeRequest(user)
-    txn = service.create_payment(store, user, "zarinpal", 1, 1, 50000, request)
+    txn = service.create_payment(store, user, "zarinpal", checkout_destination[0].pk, checkout_destination[1].pk, 50000, request)
     assert txn.status == PaymentStatus.REDIRECTED
 
     verified = service.verify_payment(txn, {"Authority": txn.authority, "Status": "OK"})
@@ -116,8 +132,9 @@ def test_verify_payment_flow(store, user, cart_with_items):
 
 
 @pytest.mark.django_db
-def test_payment_callback_redirect(client, store, user, cart_with_items):
+def test_payment_callback_redirect(client, store, user, cart_with_items, checkout_destination):
     service = PaymentService()
+    address, method = checkout_destination
 
     class FakeRequest:
         def __init__(self, user_obj):
@@ -131,7 +148,7 @@ def test_payment_callback_redirect(client, store, user, cart_with_items):
         def is_secure(self):
             return False
 
-    txn = service.create_payment(store, user, "zarinpal", 1, 1, 50000, FakeRequest(user))
+    txn = service.create_payment(store, user, "zarinpal", checkout_destination[0].pk, checkout_destination[1].pk, 50000, FakeRequest(user))
     response = client.get(
         f"/api/v1/payments/callback/zarinpal/?Authority={txn.authority}&Status=OK",
         HTTP_HOST="pay.local",
@@ -163,7 +180,7 @@ def test_webhook_verify(store, user):
 
 
 @pytest.mark.django_db
-def test_callback_base_url_override(store, user, cart_with_items):
+def test_callback_base_url_override(store, user, cart_with_items, checkout_destination):
     StoreSetting.objects.update_or_create(
         store=store,
         group="payment",
@@ -171,6 +188,7 @@ def test_callback_base_url_override(store, user, cart_with_items):
         defaults={"value": "https://public.example.com"},
     )
     service = PaymentService()
+    address, method = checkout_destination
 
     class FakeRequest:
         def __init__(self, user_obj):
@@ -185,7 +203,7 @@ def test_callback_base_url_override(store, user, cart_with_items):
         def is_secure(self):
             return False
 
-    txn = service.create_payment(store, user, "zarinpal", 1, 1, 50000, FakeRequest(user))
+    txn = service.create_payment(store, user, "zarinpal", checkout_destination[0].pk, checkout_destination[1].pk, 50000, FakeRequest(user))
     assert txn.callback_url.startswith("https://public.example.com/api/v1/payments/callback/zarinpal/")
 
 
@@ -210,7 +228,7 @@ def test_reconcile_pending_zarinpal(store, user):
 
 
 @pytest.mark.django_db
-def test_mellat_live_create_marks_failed(store, user, cart_with_items):
+def test_mellat_live_create_marks_failed(store, user, cart_with_items, checkout_destination):
     StoreSetting.objects.filter(store=store, group="payment", key="gateways").update(
         value=["zarinpal", "idpay", "mellat"],
     )
@@ -221,6 +239,7 @@ def test_mellat_live_create_marks_failed(store, user, cart_with_items):
         defaults={"value": {"terminal_id": "live", "sandbox": False}},
     )
     service = PaymentService()
+    address, method = checkout_destination
 
     class FakeRequest:
         def __init__(self, user_obj):
@@ -235,20 +254,20 @@ def test_mellat_live_create_marks_failed(store, user, cart_with_items):
             return False
 
     with pytest.raises(PaymentError, match="ملت"):
-        service.create_payment(store, user, "mellat", 1, 1, 50000, FakeRequest(user))
+        service.create_payment(store, user, "mellat", checkout_destination[0].pk, checkout_destination[1].pk, 50000, FakeRequest(user))
     txn = PaymentTransaction.objects.filter(store=store, gateway="mellat").latest("id")
     assert txn.status == PaymentStatus.FAILED
     assert "ملت" in txn.error_message
 
 
 @pytest.mark.django_db
-def test_create_requires_auth(client, store, cart_with_items):
+def test_create_requires_auth(client, store, cart_with_items, checkout_destination):
     response = client.post(
         "/api/v1/payments/create",
         data=json.dumps({
             "gateway": "zarinpal",
-            "address_id": 1,
-            "shipping_method_id": 1,
+            "address_id": checkout_destination[0].pk,
+            "shipping_method_id": checkout_destination[1].pk,
             "shipping_price": 50000,
         }),
         content_type="application/json",

@@ -12,11 +12,11 @@ from tenants.services.theme import ThemeResolver
 @pytest.fixture
 def setup_store(db):
     default = Theme.objects.create(name="Default", slug="default", directory="default", is_default=True)
-    modern = Theme.objects.create(name="Modern", slug="modern", directory="modern")
+    nextshop = Theme.objects.create(name="Nextshop", slug="nextshop", directory="nextshop")
     store = Store.objects.create(
         name="Shop One",
         slug="shop1",
-        theme=modern,
+        theme=nextshop,
         default_theme=default,
         status="active",
     )
@@ -42,7 +42,8 @@ def test_resolve_by_host_not_found():
 @pytest.mark.django_db
 def test_theme_resolver_fallback(setup_store):
     resolver = ThemeResolver()
-    assert resolver.resolve_template_name("home.html", setup_store) == "themes/modern/home.html"
+    assert resolver.resolve_template_name("home.html", setup_store) == "themes/nextshop/home.html"
+    setup_store.theme.directory = "missing-test-theme"
     assert resolver.resolve_template_name("product.html", setup_store) == "themes/default/product.html"
 
 
@@ -53,7 +54,7 @@ def test_middleware_sets_store(setup_store):
 
     def get_response(req):
         assert req.store.slug == "shop1"
-        assert req.theme_slug == "modern"
+        assert req.theme_slug == "nextshop"
         from django.http import HttpResponse
         return HttpResponse("ok")
 
@@ -67,7 +68,7 @@ def test_storefront_home(client, setup_store):
     response = client.get("/", HTTP_HOST="shop1.local")
     assert response.status_code == 200
     assert "Shop One" in response.content.decode()
-    assert "تم مدرن" in response.content.decode()
+    assert "theme-nextshop" in response.content.decode()
 
 
 @pytest.mark.django_db
@@ -76,4 +77,4 @@ def test_store_api_current(client, setup_store):
     assert response.status_code == 200
     data = response.json()
     assert data["slug"] == "shop1"
-    assert data["theme_slug"] == "modern"
+    assert data["theme_slug"] == "nextshop"

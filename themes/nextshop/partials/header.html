@@ -2,6 +2,8 @@
     class="ns-header"
     x-data="nsHeader()"
     @keydown.escape.window="closeMobile()"
+    @keydown="trapMobile($event)"
+    @resize.window="if (window.innerWidth >= 768) closeMobile()"
 >
     <div class="ns-header-bar">
         <div class="ns-header-inner ns-width">
@@ -53,9 +55,9 @@
                     {% if user.is_authenticated %}
                     <a href="/dashboard/" class="ns-user-chip" title="حساب کاربری">
                         <span class="ns-user-meta">
-                            <strong>{{ user.full_name }}</strong>
+                            <strong>{{ user.full_name|default:"حساب من" }}</strong>
                         </span>
-                        <span class="ns-user-avatar">{{ user.full_name|slice:":1" }}</span>
+                        <span class="ns-user-avatar">{{ user.full_name|default:"م"|slice:":1" }}</span>
                     </a>
                     <a href="#" class="js-logout ns-logout-btn" aria-label="خروج از حساب" title="خروج از حساب">
                         <i data-lucide="log-out"></i>
@@ -139,9 +141,9 @@
 
             {% if user.is_authenticated %}
             <a href="/dashboard/" class="ns-drawer-user" @click="closeMobile()">
-                <span class="ns-user-avatar">{{ user.full_name|slice:":1" }}</span>
+                <span class="ns-user-avatar">{{ user.full_name|default:"م"|slice:":1" }}</span>
                 <span>
-                    <strong>{{ user.full_name }}</strong>
+                    <strong>{{ user.full_name|default:"حساب من" }}</strong>
                     <small>{{ user.phone }}</small>
                 </span>
             </a>

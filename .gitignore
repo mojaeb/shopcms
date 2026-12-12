@@ -69,3 +69,11 @@ celerybeat.pid
 _temp
 # Impeccable scratch output (screenshots, headless Chrome profiles)
 .impeccable/review/
+
+# Operational secrets and generated artifacts
+.env.production
+.env.staging
+private_media/
+backups/
+test-results/
+playwright-report/

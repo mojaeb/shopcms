@@ -32,3 +32,8 @@ themes/*/node_modules
 themes/*/.vite
 **/.DS_Store
 Thumbs.db
+
+private_media
+node_modules
+playwright-report
+test-results

@@ -163,8 +163,8 @@ class ProductSearchService:
     def _base_queryset(self, store):
         return Product.objects.filter(store=store).select_related("category", "brand").prefetch_related(
             "images",
-            "tags",
-            Prefetch("variants", queryset=ProductVariant.objects.filter(is_active=True)),
+            "inventory_items",
+            Prefetch("variants", queryset=ProductVariant.objects.filter(is_active=True).select_related("inventory")),
         )
 
     def _normalize_attributes(

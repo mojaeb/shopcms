@@ -87,6 +87,9 @@ class FileService:
         if driver.codename != "local":
             driver.validate_config(config)
 
+        if not is_public:
+            from files.storage.drivers.local import LocalStorageDriver
+            driver = LocalStorageDriver(private=True)
         file_type = self.detect_file_type(uploaded.name, uploaded.content_type or "")
         ext = os.path.splitext(uploaded.name)[1].lower() or ""
         safe_folder = self._sanitize_folder(folder)
@@ -95,7 +98,7 @@ class FileService:
 
         uploaded.seek(0)
         saved_path = driver.save(storage_path, ContentFile(uploaded.read(), name=uploaded.name))
-        file_url = self._absolute_url(driver.url(saved_path))
+        file_url = self._absolute_url(driver.url(saved_path)) if is_public else ""
 
         width = height = None
         if file_type == FileType.IMAGE and ext != ".svg":
@@ -119,14 +122,14 @@ class FileService:
             is_public=is_public,
         )
 
-        if file_type == FileType.IMAGE and ext != ".svg":
+        if is_public and file_type == FileType.IMAGE and ext != ".svg":
             self.generate_thumbnails(media, driver)
 
         return media
 
     @transaction.atomic
     def generate_thumbnails(self, media: MediaFile, driver=None) -> list[FileThumbnail]:
-        if media.file_type != FileType.IMAGE:
+        if not media.is_public or media.file_type != FileType.IMAGE:
             return []
 
         driver = driver or self.storage_manager.get_driver_for_store(media.store)[0]
@@ -195,11 +198,42 @@ class FileService:
     def delete_file(self, store, file_id: int) -> None:
         media = self.get_file(store, file_id)
         driver, _ = self.storage_manager.get_driver_for_store(store)
+        if not media.is_public:
+            from files.storage.drivers.local import LocalStorageDriver
+            driver = LocalStorageDriver(private=True)
 
         for thumb in media.thumbnails.all():
             driver.delete(thumb.storage_path)
         driver.delete(media.storage_path)
         media.delete()
+
+    @transaction.atomic
+    def update_file(self, store, file_id: int, data: dict) -> MediaFile:
+        media = MediaFile.objects.select_for_update().get(store=store, pk=file_id)
+        visibility = data.get("is_public", media.is_public)
+        if not visibility:
+            from files.storage.private import make_private
+            try:
+                make_private(media)
+            except ValueError as exc:
+                raise FileError(str(exc)) from exc
+        elif not media.is_public:
+            from digital.models import DownloadLicense, ProductDigitalAsset
+            if (ProductDigitalAsset.objects.filter(media_file=media).exists()
+                    or DownloadLicense.objects.filter(media_file=media).exists()):
+                raise FileError("فایل فروشی قابل عمومی‌کردن نیست")
+            from files.storage.private import private_storage
+            from django.core.files.storage import default_storage
+            storage = private_storage()
+            old_path = media.storage_path
+            with storage.open(old_path, "rb") as source:
+                media.storage_path = default_storage.save(old_path, source)
+            media.url = self._absolute_url(default_storage.url(media.storage_path))
+            transaction.on_commit(lambda: storage.delete(old_path))
+        for key, value in data.items():
+            setattr(media, key, value)
+        media.save()
+        return media
 
     def serialize_file(self, media: MediaFile, include_thumbnails: bool = True) -> dict:
         data = {

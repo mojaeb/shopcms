@@ -3,7 +3,7 @@
     <div class="slider-track">
         {% for slide in cms_slider.slides %}
         <a href="{{ slide.link|default:'#' }}" class="slide">
-            <img src="{{ slide.image }}" alt="{{ slide.title }}">
+            <img src="{{ slide.image }}" alt="{{ slide.title }}" decoding="async" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>
             {% if slide.title %}
             <div class="slide-caption">
                 <h2>{{ slide.title }}</h2>

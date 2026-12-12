@@ -14,8 +14,10 @@
             const s = document.createElement("script");
             s.src = CDN;
             s.referrerPolicy = "origin";
-            s.onload = function () { resolve(); };
-            s.onerror = function () { reject(new Error("TinyMCE load failed")); };
+            // A blocked/slow CDN can hang instead of erroring; give up after 8s so forms never spin forever.
+            const timer = setTimeout(function () { loadPromise = null; reject(new Error("TinyMCE load timeout")); }, 8000);
+            s.onload = function () { clearTimeout(timer); resolve(); };
+            s.onerror = function () { clearTimeout(timer); loadPromise = null; reject(new Error("TinyMCE load failed")); };
             document.head.appendChild(s);
         });
         return loadPromise;
@@ -99,7 +101,10 @@
                 directionality: "rtl",
                 language: undefined,
                 height: options.height || 360,
-                menubar: "edit insert view format table tools",
+                menubar: global.matchMedia && global.matchMedia("(max-width: 720px)").matches
+                    ? false
+                    : "edit insert view format table tools",
+                toolbar_mode: "sliding",
                 plugins: "lists link image table code fullscreen directionality autoresize",
                 toolbar:
                     "undo redo | styles | bold italic underline | " +
@@ -129,6 +134,15 @@
             }).then(function (editors) {
                 return editors && editors[0] ? editors[0] : null;
             });
+        }).catch(function () {
+            // CDN unreachable (offline / blocked): keep the plain textarea so the form still works.
+            const flash = document.getElementById("sa-flash");
+            if (flash) {
+                flash.hidden = false;
+                flash.classList.add("is-error");
+                flash.textContent = "ویرایشگر متن بارگذاری نشد؛ از کادر متن ساده استفاده کنید.";
+            }
+            return null;
         });
     }
 

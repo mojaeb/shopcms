@@ -105,9 +105,10 @@ def update_file(request, file_id: int, payload: FileUpdateSchema):
     if "folder" in data:
         data["folder"] = service._sanitize_folder(data["folder"])
 
-    for key, value in data.items():
-        setattr(media, key, value)
-    media.save()
+    try:
+        media = service.update_file(store, file_id, data)
+    except FileError as exc:
+        raise HttpError(400, str(exc))
     return service.serialize_file(media)
 
 

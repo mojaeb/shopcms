@@ -1,23 +1,33 @@
-FROM python:3.12-slim
+FROM postgres:16-bookworm AS postgres_tools
+
+FROM python:3.12-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 ENV DJANGO_SETTINGS_MODULE=config.settings.production
 
+LABEL com.shopcms.checkout-schema="1"
+
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq-dev \
+    liblz4-1 \
+    libzstd1 \
+    libreadline8 \
     gcc \
     curl \
     && rm -rf /var/lib/apt/lists/*
+
+COPY --from=postgres_tools /usr/lib/postgresql/16/bin/pg_dump /usr/local/bin/pg_dump
+COPY --from=postgres_tools /usr/lib/postgresql/16/bin/psql /usr/local/bin/psql
 
 COPY requirements/ requirements/
 RUN pip install --no-cache-dir -r requirements/production.txt
 
 COPY . .
 
-RUN mkdir -p logs staticfiles media backups \
+RUN mkdir -p logs staticfiles media private_media backups \
     && chmod +x docker/entrypoint.sh
 
 ENV SECRET_KEY=build-time-dummy-key

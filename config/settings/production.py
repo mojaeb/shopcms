@@ -30,3 +30,14 @@ if SENTRY_DSN:
         traces_sample_rate=0.1,
         send_default_pii=False,
     )
+
+# Release gates: incomplete services must never simulate a successful purchase.
+PAYMENTS_REQUIRE_LIVE = True
+SHIPPING_REQUIRE_IMPLEMENTED = True
+DISABLED_STORE_TYPES = ["booking", "appointment", "rental", "print_on_demand"]
+DISABLED_PLUGINS = ["booking", "appointment", "rental", "print_on_demand"]
+for store_type, flag in [("digital_download", "ENABLE_DIGITAL_SALES"), ("subscription", "ENABLE_SUBSCRIPTION_SALES")]:
+    if not env.bool(flag, default=False):
+        DISABLED_STORE_TYPES.append(store_type)
+        DISABLED_PLUGINS.append(store_type)
+BACKUP_OFFSITE_REQUIRED = True

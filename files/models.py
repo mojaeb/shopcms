@@ -43,7 +43,7 @@ class MediaFile(TimeStampedModel):
     size_bytes = models.PositiveBigIntegerField(default=0, verbose_name="حجم")
     width = models.PositiveIntegerField(null=True, blank=True, verbose_name="عرض")
     height = models.PositiveIntegerField(null=True, blank=True, verbose_name="ارتفاع")
-    url = models.URLField(max_length=500, verbose_name="آدرس")
+    url = models.URLField(max_length=500, blank=True, verbose_name="آدرس")
     folder = models.CharField(max_length=200, blank=True, verbose_name="پوشه")
     title = models.CharField(max_length=200, blank=True, verbose_name="عنوان")
     alt_text = models.CharField(max_length=200, blank=True, verbose_name="متن جایگزین")

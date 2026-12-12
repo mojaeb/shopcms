@@ -1,5 +1,6 @@
 """CMS service layer."""
 
+from django.db.models import Prefetch
 from django.utils import timezone
 
 from cms.models import Banner, ContentBlock, LayoutSettings, Menu, MenuItem, Page, Slide, Slider, Widget
@@ -36,8 +37,17 @@ class CMSService:
             return cached
 
         menus = {}
-        for menu in Menu.objects.filter(store=store, is_active=True).prefetch_related("items"):
-            items = self._build_menu_tree(menu.items.filter(parent__isnull=True, is_active=True))
+        for menu in Menu.objects.filter(store=store, is_active=True).prefetch_related(
+            Prefetch(
+                "items",
+                queryset=MenuItem.objects.filter(is_active=True)
+                .select_related("page").order_by("sort_order", "label"),
+            ),
+        ):
+            children = {}
+            for item in menu.items.all():
+                children.setdefault(item.parent_id, []).append(item)
+            items = self._build_menu_tree(children)
             menus[menu.location] = {
                 "name": menu.name,
                 "location": menu.location,
@@ -46,15 +56,15 @@ class CMSService:
         self.cache.set(store.id, "menus", menus)
         return menus
 
-    def _build_menu_tree(self, items) -> list:
+    def _build_menu_tree(self, children, parent_id=None) -> list:
         result = []
-        for item in items.order_by("sort_order"):
+        for item in children.get(parent_id, []):
             node = {
                 "id": item.id,
                 "label": item.label,
                 "url": item.href,
                 "open_new_tab": item.open_new_tab,
-                "children": self._build_menu_tree(item.children.filter(is_active=True)),
+                "children": self._build_menu_tree(children, item.id),
             }
             result.append(node)
         return result
@@ -114,7 +124,7 @@ class CMSService:
                 "image": s.image,
                 "link": s.link,
             }
-            for s in slider.slides.filter(is_active=True).order_by("sort_order")
+            for s in slider.slides.all() if s.is_active
         ]
         return {
             "id": slider.id,

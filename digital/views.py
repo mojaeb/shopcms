@@ -1,6 +1,6 @@
 """Secure file download view."""
 
-from django.core.files.storage import default_storage
+from files.storage.private import private_storage
 from django.http import FileResponse, Http404
 
 from accounts.models import User
@@ -20,12 +20,19 @@ def download_file(request, token: str):
     if user and license_obj.user_id != user.id:
         raise Http404("دسترسی مجاز نیست")
 
+    if license_obj.store_id != getattr(getattr(request, "store", None), "pk", None):
+        raise Http404("مجوز متعلق به فروشگاه دیگری است")
     media = license_obj.media_file
-    if not default_storage.exists(media.storage_path):
+    storage = private_storage()
+    if media.is_public or not storage.exists(media.storage_path):
         raise Http404("فایل یافت نشد")
 
-    service.record_download(license_obj)
-    file_handle = default_storage.open(media.storage_path, "rb")
+    file_handle = storage.open(media.storage_path, "rb")
+    try:
+        service.record_download(license_obj)
+    except DigitalError as exc:
+        file_handle.close()
+        raise Http404(str(exc)) from exc
     response = FileResponse(file_handle, as_attachment=True, filename=media.original_name)
     response["Content-Type"] = media.mime_type or "application/octet-stream"
     return response

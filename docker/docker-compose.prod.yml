@@ -32,6 +32,7 @@ services:
     volumes:
       - static_volume:/app/staticfiles
       - media_volume:/app/media
+      - private_media_volume:/app/private_media
       - backup_volume:/app/backups
     depends_on:
       db:
@@ -71,6 +72,7 @@ services:
       - SKIP_ENTRYPOINT_SETUP=1
     volumes:
       - media_volume:/app/media
+      - private_media_volume:/app/private_media
       - backup_volume:/app/backups
     depends_on:
       - db
@@ -123,6 +125,7 @@ volumes:
   postgres_data:
   static_volume:
   media_volume:
+  private_media_volume:
   backup_volume:
 
 networks:

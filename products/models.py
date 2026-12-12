@@ -219,6 +219,10 @@ class Product(TimeStampedModel, SeoFieldsMixin):
 
     @property
     def primary_image(self) -> str:
+        if "images" in getattr(self, "_prefetched_objects_cache", {}):
+            images = list(self.images.all())
+            img = next((image for image in images if image.is_primary), images[0] if images else None)
+            return img.image if img else ""
         img = self.images.filter(is_primary=True).first() or self.images.first()
         return img.image if img else ""
 

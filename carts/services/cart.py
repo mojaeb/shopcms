@@ -50,6 +50,7 @@ class CartService:
         if source.pk == target.pk:
             return target
 
+        list(Cart.objects.select_for_update().filter(pk__in=[source.pk, target.pk]).order_by("pk"))
         for item in source.items.select_related("product", "variant"):
             existing = target.items.filter(product=item.product, variant=item.variant).first()
             if existing:
@@ -72,6 +73,8 @@ class CartService:
 
     @transaction.atomic
     def add_item(self, cart: Cart, product_slug: str, variant_id: int | None = None, quantity: int = 1) -> CartItem:
+        Cart.objects.select_for_update().get(pk=cart.pk)
+        cart.refresh_from_db()
         if quantity < 1:
             raise CartError("تعداد نامعتبر است")
 
@@ -112,6 +115,8 @@ class CartService:
 
     @transaction.atomic
     def update_item(self, cart: Cart, item_id: int, quantity: int) -> Cart | None:
+        Cart.objects.select_for_update().get(pk=cart.pk)
+        cart.refresh_from_db()
         try:
             item = cart.items.select_related("product", "variant").get(pk=item_id)
         except CartItem.DoesNotExist:
@@ -130,6 +135,8 @@ class CartService:
 
     @transaction.atomic
     def remove_item(self, cart: Cart, item_id: int) -> Cart:
+        Cart.objects.select_for_update().get(pk=cart.pk)
+        cart.refresh_from_db()
         deleted, _ = cart.items.filter(pk=item_id).delete()
         if not deleted:
             raise CartError("آیتم سبد یافت نشد")
@@ -138,6 +145,8 @@ class CartService:
 
     @transaction.atomic
     def apply_coupon(self, cart: Cart, code: str) -> Cart:
+        Cart.objects.select_for_update().get(pk=cart.pk)
+        cart.refresh_from_db()
         try:
             coupon = self.discount_service.validate_coupon(cart, code)
         except DiscountError as e:
@@ -149,6 +158,8 @@ class CartService:
 
     @transaction.atomic
     def apply_gift_card(self, cart: Cart, code: str) -> Cart:
+        Cart.objects.select_for_update().get(pk=cart.pk)
+        cart.refresh_from_db()
         try:
             gift = self.discount_service.validate_gift_card(cart, code)
         except DiscountError as e:
@@ -160,17 +171,24 @@ class CartService:
 
     @transaction.atomic
     def remove_coupon(self, cart: Cart) -> Cart:
+        Cart.objects.select_for_update().get(pk=cart.pk)
+        cart.refresh_from_db()
         cart.coupon = None
         cart.save(update_fields=["coupon", "updated_at"])
         return cart
 
     @transaction.atomic
     def remove_gift_card(self, cart: Cart) -> Cart:
+        Cart.objects.select_for_update().get(pk=cart.pk)
+        cart.refresh_from_db()
         cart.gift_card = None
         cart.save(update_fields=["gift_card", "updated_at"])
         return cart
 
+    @transaction.atomic
     def clear_cart(self, cart: Cart) -> Cart:
+        Cart.objects.select_for_update().get(pk=cart.pk)
+        cart.refresh_from_db()
         cart.items.all().delete()
         cart.coupon = None
         cart.gift_card = None

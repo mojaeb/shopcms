@@ -12,9 +12,12 @@
     const countEl = document.getElementById("product-count");
     const paginationEl = document.getElementById("product-pagination");
     const sortEl = document.getElementById("filter-sort");
+    if (!form || !resultsEl || !paginationEl) return;
 
     let currentPage = 1;
     let debounceTimer = null;
+    let activeRequest = null;
+    let requestVersion = 0;
 
     function getCheckedValues(name) {
         return Array.from(form.querySelectorAll(`input[name="${name}"]:checked`)).map((el) => el.value);
@@ -189,9 +192,16 @@
             return;
         }
         let html = '<div class="pagination">';
-        for (let i = 1; i <= totalPages; i += 1) {
-            html += `<button type="button" class="btn${i === page ? "" : " btn-outline"}" data-page="${i}">${i}</button> `;
+        const pages = new Set([1, totalPages]);
+        for (let i = Math.max(1, page - 2); i <= Math.min(totalPages, page + 2); i += 1) pages.add(i);
+        if (page > 1) html += `<button type="button" class="btn btn-outline" data-page="${page - 1}" aria-label="صفحه قبل">قبلی</button> `;
+        let previous = 0;
+        for (const i of [...pages].sort((a, b) => a - b)) {
+            if (previous && i - previous > 1) html += '<span aria-hidden="true">…</span> ';
+            html += `<button type="button" class="btn${i === page ? "" : " btn-outline"}" data-page="${i}"${i === page ? ' aria-current="page"' : ""}>${i}</button> `;
+            previous = i;
         }
+        if (page < totalPages) html += `<button type="button" class="btn btn-outline" data-page="${page + 1}" aria-label="صفحه بعد">بعدی</button>`;
         html += "</div>";
         paginationEl.innerHTML = html;
         paginationEl.querySelectorAll("[data-page]").forEach((btn) => {
@@ -203,13 +213,22 @@
     }
 
     function fetchProducts(page) {
+        clearTimeout(debounceTimer);
+        activeRequest?.abort();
+        activeRequest = new AbortController();
+        const version = ++requestVersion;
         const params = buildQuery(page);
         resultsEl.classList.add("loading");
         fetch(`${apiBase}?${params.toString()}`, {
             headers: { Accept: "application/json" },
+            signal: activeRequest.signal,
         })
-            .then((res) => res.json())
+            .then((res) => {
+                if (!res.ok) throw new Error("Product request failed");
+                return res.json();
+            })
             .then((data) => {
+                if (version !== requestVersion) return;
                 currentPage = data.page || page || 1;
                 if (countEl) {
                     countEl.textContent = `${data.count || 0} محصول`;
@@ -246,14 +265,19 @@
                     window.ShopModern.afterCatalogUpdate();
                 }
             })
-            .catch(() => {
+            .catch((error) => {
+                if (error.name === "AbortError" || version !== requestVersion) return;
                 resultsEl.innerHTML = '<div class="empty-state card">خطا در بارگذاری محصولات.</div>';
             })
-            .finally(() => resultsEl.classList.remove("loading"));
+            .finally(() => {
+                if (version === requestVersion) resultsEl.classList.remove("loading");
+            });
     }
 
     function scheduleFetch() {
         clearTimeout(debounceTimer);
+        activeRequest?.abort();
+        requestVersion += 1;
         debounceTimer = setTimeout(() => {
             currentPage = 1;
             fetchProducts(1);

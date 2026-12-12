@@ -35,14 +35,15 @@ class OrderService:
         self.address_service = AddressService()
 
     @transaction.atomic
-    def create_from_payment(self, payment: PaymentTransaction) -> Order:
-        existing = Order.objects.filter(payment=payment).first()
+    def create_from_payment(self, payment: PaymentTransaction, *, pending=False) -> Order:
+        payment = PaymentTransaction.objects.select_for_update().get(pk=payment.pk)
+        existing = Order.objects.select_for_update().filter(payment=payment).first()
         if existing:
-            return existing
+            return existing if pending else self.finalize(existing, payment)
 
         metadata = payment.metadata or {}
         cart_id = metadata.get("cart_id")
-        cart = Cart.objects.filter(pk=cart_id, store=payment.store).first() if cart_id else None
+        cart = Cart.objects.select_for_update().filter(pk=cart_id, store=payment.store, user=payment.user).first() if cart_id else None
         if not cart:
             raise OrderError("سبد خرید برای ثبت سفارش یافت نشد")
 
@@ -63,7 +64,7 @@ class OrderService:
             store=payment.store,
             user=payment.user,
             order_number=order_number,
-            status=OrderStatus.PAID,
+            status=OrderStatus.WAITING_PAYMENT,
             payment=payment,
             address_snapshot=address_snapshot,
             shipping_method=shipping_method.name if shipping_method else "",
@@ -102,35 +103,107 @@ class OrderService:
 
         OrderHistory.objects.create(
             order=order,
-            status=OrderStatus.PAID,
-            note="سفارش پس از پرداخت موفق ثبت شد",
+            status=OrderStatus.WAITING_PAYMENT,
+            note="سفارش در انتظار پرداخت ثبت شد",
             created_by=payment.user,
         )
 
-        Invoice.objects.create(
-            order=order,
-            invoice_number=f"INV-{order.order_number}",
-        )
-
         from carts.services.discount import DiscountService
+        from orders.services.inventory import reserve
 
+        reserve(order)
         DiscountService().redeem_on_order(order, cart, payment.user)
-
-        self.cart_service.clear_cart(cart)
-
-        from digital.services.digital import DigitalService
-
-        DigitalService().issue_licenses_for_order(order)
-
-        from subscriptions.services.subscription import SubscriptionService
-
-        SubscriptionService().create_from_order(order)
-
-        payment.metadata = {**metadata, "order_id": order.id, "order_number": order.order_number}
+        payment.metadata = {**metadata, "order_id": order.id, "order_number": order.order_number,
+                            "cart_signature": self.cart_signature(cart)}
         payment.save(update_fields=["metadata", "updated_at"])
+        return order if pending else self.finalize(order, payment)
 
-        logger.info("Order created from payment: %s -> %s", payment.tracking_code, order.order_number)
+    @staticmethod
+    def cart_signature(cart):
+        return {"items": [[item.pk, item.product_id, item.variant_id, item.quantity, str(item.unit_price)]
+                          for item in cart.items.order_by("pk")],
+            "coupon": cart.coupon_id, "gift_card": cart.gift_card_id}
+
+    @transaction.atomic
+    def finalize(self, order, payment):
+        if payment.metadata.get("fulfillment_completed"):
+            return order
+        if order.status in (OrderStatus.PAID, OrderStatus.PREPARING, OrderStatus.SENT,
+                            OrderStatus.DELIVERED, OrderStatus.REFUNDED):
+            return order
+        cart = Cart.objects.select_for_update().filter(
+            pk=payment.metadata.get("cart_id"), store=payment.store, user=payment.user,
+        ).first()
+        from orders.services.inventory import finish
+        if order.status == OrderStatus.CANCELED:
+            self._restore_discount_reservations(order, payment)
+        finish(order, consume=True)
+        order.status = OrderStatus.PAID
+        order.save(update_fields=["status", "updated_at"])
+        Invoice.objects.get_or_create(order=order, defaults={"invoice_number": f"INV-{order.order_number}"})
+        OrderHistory.objects.create(order=order, status=OrderStatus.PAID,
+                                    note="پرداخت تایید شد", created_by=payment.user)
+        from digital.services.digital import DigitalService
+        from subscriptions.services.subscription import SubscriptionService
+        DigitalService().issue_licenses_for_order(order)
+        SubscriptionService().create_from_order(order)
+        # JSON normalises tuples and Decimals: compare canonical JSON, not Python types.
+        import json
+        if cart and json.dumps(self.cart_signature(cart), default=str) == json.dumps(
+            payment.metadata.get("cart_signature"), default=str,
+        ):
+            self.cart_service.clear_cart(cart)
+        payment.metadata["fulfillment_completed"] = True
+        payment.save(update_fields=["metadata", "updated_at"])
         return order
+
+    @transaction.atomic
+    def cancel_pending(self, payment):
+        order = Order.objects.select_for_update().filter(payment=payment).first()
+        if not order or order.status != OrderStatus.WAITING_PAYMENT:
+            return
+        from orders.services.inventory import finish
+        from carts.models import Coupon, CouponUsage, GiftCard, GiftCardUsage
+        payment.metadata["released_discounts"] = {
+            "coupons": list(CouponUsage.objects.filter(order=order).values("coupon_id", "discount_amount")),
+            "gifts": list(GiftCardUsage.objects.filter(order=order).values("gift_card_id", "amount")),
+        }
+        import json
+        payment.metadata = json.loads(json.dumps(payment.metadata, default=str))
+        payment.save(update_fields=["metadata", "updated_at"])
+        for usage in CouponUsage.objects.filter(order=order).order_by("coupon_id"):
+            coupon = Coupon.objects.select_for_update().get(pk=usage.coupon_id)
+            coupon.used_count = max(0, coupon.used_count - 1)
+            coupon.save(update_fields=["used_count", "updated_at"])
+            usage.delete()
+        for usage in GiftCardUsage.objects.filter(order=order).order_by("gift_card_id"):
+            gift = GiftCard.objects.select_for_update().get(pk=usage.gift_card_id)
+            gift.balance += usage.amount
+            gift.save(update_fields=["balance", "updated_at"])
+            usage.delete()
+        finish(order, consume=False)
+        order.status = OrderStatus.CANCELED
+        order.save(update_fields=["status", "updated_at"])
+        OrderHistory.objects.create(order=order, status=OrderStatus.CANCELED, note="پرداخت ناموفق یا منقضی شد")
+
+    def _restore_discount_reservations(self, order, payment):
+        from carts.models import Coupon, CouponUsage, GiftCard, GiftCardUsage
+        released = payment.metadata.get("released_discounts", {})
+        for usage in released.get("coupons", []):
+            coupon = Coupon.objects.select_for_update().get(pk=usage["coupon_id"])
+            if coupon.max_uses is not None and coupon.used_count >= coupon.max_uses:
+                raise OrderError("ظرفیت تخفیف برای پرداخت دیرهنگام کافی نیست")
+            coupon.used_count += 1
+            coupon.save(update_fields=["used_count", "updated_at"])
+            CouponUsage.objects.create(order=order, user=payment.user, **usage)
+        for usage in released.get("gifts", []):
+            gift = GiftCard.objects.select_for_update().get(pk=usage["gift_card_id"])
+            amount = Decimal(usage["amount"])
+            if gift.balance < amount:
+                raise OrderError("موجودی کارت هدیه برای پرداخت دیرهنگام کافی نیست")
+            gift.balance -= amount
+            gift.save(update_fields=["balance", "updated_at"])
+            GiftCardUsage.objects.create(order=order, user=payment.user, **usage)
 
     @transaction.atomic
     def update_status(
@@ -143,8 +216,23 @@ class OrderService:
         if new_status not in OrderStatus.values:
             raise OrderError("وضعیت نامعتبر است")
 
+        # Lock payment before order, matching callback/expiry lock order.
+        payment = None
+        if order.payment_id:
+            payment = PaymentTransaction.objects.select_for_update().get(pk=order.payment_id)
+        order = Order.objects.select_for_update().get(pk=order.pk)
         old_status = order.status
         if old_status == new_status:
+            return order
+        if old_status == OrderStatus.WAITING_PAYMENT:
+            if new_status != OrderStatus.CANCELED or payment is None:
+                raise OrderError("وضعیت سفارش در انتظار پرداخت فقط از مسیر تایید درگاه تغییر می‌کند")
+            if payment.status == "paid":
+                raise OrderError("پرداخت موفق نیازمند تکمیل سفارش یا بازگشت وجه است")
+            payment.status = "cancelled"
+            payment.save(update_fields=["status", "updated_at"])
+            self.cancel_pending(payment)
+            order.refresh_from_db()
             return order
 
         order.status = new_status

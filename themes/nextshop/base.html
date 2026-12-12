@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
     <meta charset="UTF-8">
@@ -14,7 +14,7 @@
     {{ seo.head_scripts|safe }}
     {% endif %}
     {% include "partials/styles.html" %}
-    <link rel="stylesheet" href="/static/themes/nextshop/css/theme.css?v=20261003">
+    <link rel="stylesheet" href="/static/themes/nextshop/css/theme.css?v=20261104a">
     {% if theme_settings.colors %}
     <style>
         :root {
@@ -50,6 +50,7 @@
         <span class="ns-cart-fab-count" data-cart-count style="display:none;">0</span>
     </a>
     {% include "partials/cms_footer.html" %}
+    {% include "partials/mobile_nav.html" %}
     {% if seo %}{{ seo.footer_scripts|safe }}{% endif %}
     <script src="/static/js/auth-session.js"></script>
     <script src="/static/js/money.js"></script>
@@ -57,7 +58,7 @@
     <script src="/static/js/cart.js"></script>
     <script src="/static/js/wishlist.js"></script>
     <script src="/static/js/auth-header.js"></script>
-    <script type="module" src="/static/themes/nextshop/js/theme.js?v=20261003"></script>
+    <script type="module" src="/static/themes/nextshop/js/theme.js?v=20261104a"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

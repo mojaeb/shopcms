@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}اشتراک‌های من - {{ store.name }}{% endblock %}
+{% block content %}
+<div class="ns-account ns-width">
+    {% include "partials/account_nav.html" with active="subscriptions" %}
+    <section class="ns-account-main" id="subscriptions-page" aria-labelledby="subscriptions-title">
+        <header class="ns-account-toolbar"><h1 class="page-title" id="subscriptions-title">اشتراک‌های من</h1><a href="/products/" class="ns-btn ns-btn--ghost">مشاهده محصولات</a></header>
+        <p class="ns-page-sub">وضعیت، تاریخ پایان و تمدید اشتراک‌ها را مدیریت کنید.</p>
+        <div id="subscriptions-container"><div class="ns-loading-panel" role="status" aria-label="بارگذاری اشتراک‌ها"><div class="ns-skeleton ns-skeleton-card"></div></div></div>
+    </section>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="/static/js/subscriptions.js"></script>{% endblock %}

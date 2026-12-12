@@ -1,5 +1,5 @@
 ﻿import {
-  createIcons,
+  createElement,
   // Navigation / UI
   Menu,
   X,
@@ -58,8 +58,6 @@
   Star,
 } from "lucide";
 
-import Swiper from "swiper";
-import { Navigation, Pagination, Autoplay } from "swiper/modules";
 import Alpine from "alpinejs";
 
 import "./styles/main.css";
@@ -86,7 +84,16 @@ const nsIcons = {
 };
 
 function refreshIcons(root = document) {
-  createIcons({ icons: nsIcons, attrs: { "stroke-width": 1.75 } });
+  // Converted SVGs retain data-lucide; never rebuild them on every refresh.
+  root.querySelectorAll("[data-lucide]:not(svg)").forEach((element) => {
+    const name = element.getAttribute("data-lucide");
+    const key = name.replace(/(^|[-_\s]+)(\w)/g, (_, separator, letter) => letter.toUpperCase());
+    const icon = nsIcons[key];
+    if (!icon) return;
+    const attrs = Object.fromEntries(Array.from(element.attributes, ({ name, value }) => [name, value]));
+    attrs.class = ["lucide", `lucide-${name}`, attrs.class].filter(Boolean).join(" ");
+    element.replaceWith(createElement(icon, { "stroke-width": 1.75, ...attrs }));
+  });
 }
 
 window.lucide = {
@@ -97,84 +104,33 @@ window.lucide = {
 
 // ─── Swiper ──────────────────────────────────────────────────────────────────
 
-window.Swiper = Swiper;
-window.SwiperModules = { Navigation, Pagination, Autoplay };
-
-function initHeroSwipers() {
-  document.querySelectorAll("[data-ns-hero]").forEach((el) => {
-    if (el.dataset.swiperInit === "1") return;
-    const slides = el.querySelectorAll(".swiper-slide");
-    if (!slides.length) return;
-    el.dataset.swiperInit = "1";
-    const multi = slides.length > 1;
-    const nextEl = el.querySelector(".ns-slider-next");
-    const prevEl = el.querySelector(".ns-slider-prev");
-    const paginationEl = el.querySelector(".swiper-pagination");
-    // rewind, not loop: loop clones break on dir=rtl and the hero looks frozen
-    try {
-      new Swiper(el, {
-        modules: [Navigation, Pagination, Autoplay],
-        loop: false,
-        rewind: multi,
-        speed: 450,
-        watchOverflow: true,
-        observer: true,
-        observeParents: true,
-        autoplay: multi
-          ? { delay: 5000, disableOnInteraction: false, pauseOnMouseEnter: true }
-          : false,
-        pagination: multi && paginationEl ? { el: paginationEl, clickable: true } : undefined,
-        navigation: multi && nextEl && prevEl ? { nextEl, prevEl } : undefined,
-        a11y: {
-          prevSlideMessage: "اسلاید قبلی",
-          nextSlideMessage: "اسلاید بعدی",
-          paginationBulletMessage: "رفتن به اسلاید {{index}}",
-        },
-      });
-    } catch (err) {
-      console.error("[NextShop] hero slider", err);
-    }
-  });
-}
-
-function initCarouselSwipers() {
-  document.querySelectorAll("[data-ns-carousel]").forEach((el) => {
-    if (el.dataset.swiperInit === "1") return;
-    const slides = el.querySelectorAll(".swiper-slide");
-    if (!slides.length) return;
-    el.dataset.swiperInit = "1";
-    const wrap = el.closest(".ns-carousel") || el.parentElement;
-    const nextEl = wrap.querySelector(".ns-carousel-next");
-    const prevEl = wrap.querySelector(".ns-carousel-prev");
-    const opts = {
-      modules: [Navigation],
-      slidesPerView: "auto",
-      spaceBetween: 16,
-      speed: 400,
-      watchOverflow: true,
-      observer: true,
-      observeParents: true,
-      a11y: { prevSlideMessage: "قبلی", nextSlideMessage: "بعدی" },
-    };
-    if (nextEl && prevEl) opts.navigation = { nextEl, prevEl };
-    try {
-      new Swiper(el, opts);
-    } catch (err) {
-      console.error("[NextShop] carousel", err);
-    }
-  });
-}
-
 // ─── Alpine ──────────────────────────────────────────────────────────────────
 
 Alpine.data("nsHeader", () => ({
   mobileOpen: false,
   searchOpen: false,
   init() {
+    let returnFocus = null;
     this.$watch("mobileOpen", (open) => {
       document.body.classList.toggle("ns-drawer-open", !!open);
-      if (open) this.$nextTick(() => refreshIcons());
+      if (open) {
+        returnFocus = document.activeElement;
+        this.$nextTick(() => {
+          refreshIcons();
+          this.$el.querySelector(".ns-drawer-close")?.focus();
+        });
+      } else {
+        returnFocus?.focus();
+      }
     });
+  },
+  trapMobile(event) {
+    if (!this.mobileOpen || event.key !== "Tab") return;
+    const items = Array.from(this.$el.querySelectorAll('.ns-drawer a[href], .ns-drawer button:not([disabled])'))
+      .filter((el) => el.getClientRects().length);
+    const first = items[0], last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
   },
   openMobile() { this.mobileOpen = true; },
   closeMobile() { this.mobileOpen = false; },
@@ -198,9 +154,25 @@ document.addEventListener("alpine:initialized", () => {
 });
 
 function boot() {
+  const pathname = window.location.pathname;
+  const section = pathname === "/" ? "home"
+    : /^\/(products|search)\//.test(pathname) ? "catalog"
+    : pathname.startsWith("/wishlist/") ? "wishlist"
+    : pathname.startsWith("/cart/") ? "cart"
+    : /^\/(dashboard|profile|orders|addresses|comments|invoices|downloads|subscriptions|login|register)\//.test(pathname) ? "account" : null;
+  document.querySelector(`.ns-mobile-nav [data-mobile-section="${section}"]`)?.setAttribute("aria-current", "page");
+  const activeAccountLink = document.querySelector(".ns-account-nav a.is-active");
+  if (activeAccountLink) {
+    activeAccountLink.setAttribute("aria-current", "page");
+    const nav = activeAccountLink.closest(".ns-account-nav");
+    // Scroll only the horizontal menu; never move the page on first paint.
+    if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft = activeAccountLink.offsetLeft - nav.offsetLeft - (nav.clientWidth - activeAccountLink.offsetWidth) / 2;
+  }
   refreshIcons();
-  initHeroSwipers();
-  initCarouselSwipers();
+  if (document.querySelector("[data-ns-hero] .swiper-slide, [data-ns-carousel] .swiper-slide")) {
+    import("./modules/carousels.js").then(({ initCarousels }) => initCarousels())
+      .catch((error) => console.error("[NextShop] carousels", error));
+  }
   initDiscountTabs();
   if (!document.documentElement.__nsAlpineStarted) {
     document.documentElement.__nsAlpineStarted = true;

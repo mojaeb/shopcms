@@ -1,0 +1,31 @@
+<div id="checkout-address-modal" class="ns-address-modal" hidden>
+    <div class="ns-address-backdrop" data-modal-dismiss aria-hidden="true"></div>
+    <section class="ns-address-dialog" role="dialog" aria-modal="true" aria-labelledby="checkout-address-title" aria-describedby="checkout-address-description">
+        <header class="ns-address-dialog-head">
+            <div>
+                <h2 id="checkout-address-title">افزودن آدرس تحویل</h2>
+                <p id="checkout-address-description" class="muted">پس از ذخیره، این آدرس برای سفارش انتخاب می‌شود.</p>
+            </div>
+            <button type="button" class="ns-icon-btn" data-modal-dismiss aria-label="بستن فرم آدرس"><i data-lucide="x" aria-hidden="true"></i></button>
+        </header>
+        <form id="checkout-address-form" class="ns-address-form">
+            <div class="ns-address-fields">
+                <label>نام و نام خانوادگی گیرنده<input class="ns-input" name="full_name" autocomplete="name" required maxlength="200"></label>
+                <label>شماره موبایل<input class="ns-input" type="tel" name="phone" autocomplete="tel" required dir="ltr" placeholder="۰۹۱۲۳۴۵۶۷۸۹"></label>
+                <label>استان<input class="ns-input" name="province" autocomplete="address-level1" required></label>
+                <label>شهر<input class="ns-input" name="city" autocomplete="address-level2" required></label>
+                <label class="ns-field-wide">نشانی کامل<textarea class="ns-input" name="address_line" autocomplete="street-address" required rows="3" placeholder="خیابان، کوچه و نشانی دقیق"></textarea></label>
+                <label>کد پستی<input class="ns-input" name="postal_code" autocomplete="postal-code" required inputmode="numeric" maxlength="10" dir="ltr"></label>
+                <label>پلاک<input class="ns-input" name="building_no" inputmode="numeric"></label>
+                <label>واحد (اختیاری)<input class="ns-input" name="unit" inputmode="numeric"></label>
+                <label>عنوان آدرس (اختیاری)<input class="ns-input" name="label" placeholder="خانه، محل کار"></label>
+            </div>
+            <label class="ns-filter-check"><input type="checkbox" name="is_default"> ذخیره به‌عنوان آدرس پیش‌فرض</label>
+            <p id="checkout-address-form-message" class="ns-form-message" role="status" aria-live="polite"></p>
+            <footer class="ns-address-dialog-actions">
+                <button type="submit" class="ns-btn">ذخیره و انتخاب آدرس</button>
+                <button type="button" class="ns-btn ns-btn--ghost" data-modal-dismiss>انصراف</button>
+            </footer>
+        </form>
+    </section>
+</div>

@@ -16,7 +16,10 @@
     const ref = params.get("ref");
     const title = document.getElementById("success-title");
     const detail = document.getElementById("success-detail");
-    if (status === "failed") {
+    if (status === "processing") {
+        title.textContent = "پرداخت دریافت شد؛ سفارش در حال بررسی است";
+        detail.textContent = "لطفاً دوباره پرداخت نکنید. برای پیگیری با پشتیبانی تماس بگیرید. کد پیگیری: " + (tracking || "");
+    } else if (status === "failed") {
         title.textContent = "پرداخت ناموفق بود";
         detail.textContent = tracking ? `کد پیگیری: ${tracking}` : "لطفاً دوباره تلاش کنید.";
     } else if (tracking) {

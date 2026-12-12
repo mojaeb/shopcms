@@ -8,6 +8,7 @@
             بازگشت به سبد
         </a>
         <h1 class="ns-page-title">تسویه حساب</h1>
+        <p class="ns-page-sub">آدرس، روش ارسال و درگاه پرداخت را انتخاب کنید.</p>
     </header>
 
     <div class="ns-checkout-grid">
@@ -24,10 +25,10 @@
                         <div class="ns-skeleton ns-skeleton-line ns-skeleton-line--sm"></div>
                     </div>
                 </div>
-                <a href="/addresses/" class="ns-btn ns-btn--ghost ns-checkout-manage">
-                    <i data-lucide="map-pinned" aria-hidden="true"></i>
-                    مدیریت آدرس‌ها
-                </a>
+                <button type="button" id="checkout-add-address-btn" class="ns-btn ns-btn--ghost ns-checkout-manage" aria-haspopup="dialog" aria-controls="checkout-address-modal">
+                    <i data-lucide="plus" aria-hidden="true"></i>
+                    افزودن آدرس جدید
+                </button>
             </section>
 
             <section class="ns-panel ns-checkout-panel">
@@ -121,13 +122,15 @@
                     <span id="checkout-total" class="money-slot">—</span>
                 </p>
             </div>
-            <button type="button" class="ns-btn ns-checkout-pay" id="checkout-submit">
-                پرداخت
+            <p id="checkout-readiness" class="ns-checkout-hint" role="status" aria-live="polite">در حال آماده‌سازی سفارش…</p>
+            <button type="button" class="ns-btn ns-checkout-pay" id="checkout-submit" disabled>
+                ادامه و پرداخت
             </button>
             <p id="checkout-message" class="ns-checkout-msg muted" role="status" aria-live="polite"></p>
         </aside>
     </div>
 </div>
+{% include "partials/checkout_address_modal.html" %}
 {% endblock %}
 {% block extra_js %}
 <script src="/static/js/checkout.js"></script>

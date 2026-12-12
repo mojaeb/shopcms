@@ -11,6 +11,7 @@ from core.api.audit import router as audit_router
 from tenants.api.store import router as store_router
 from accounts.api.auth import router as auth_router
 from dashboard.api.super_admin import router as super_admin_router
+from dashboard.api.platform import router as platform_router
 from dashboard.api.store_admin import router as store_admin_router
 from cms.api.public import router as cms_public_router
 from cms.api.admin import router as cms_admin_router
@@ -66,6 +67,7 @@ api.add_router("/store-admin/audit", audit_router, tags=["Store Admin Security"]
 api.add_router("/store", store_router, tags=["Store"])
 api.add_router("/auth", auth_router, tags=["Auth"])
 api.add_router("/super-admin", super_admin_router, tags=["Super Admin"])
+api.add_router("/super-admin", platform_router, tags=["Platform Management"])
 api.add_router("/super-admin/backups", backup_platform_router, tags=["Super Admin Backups"])
 api.add_router("/store-admin", store_admin_router, tags=["Store Admin"])
 api.add_router("/cms", cms_public_router, tags=["CMS"])
